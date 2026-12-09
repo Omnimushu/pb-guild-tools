@@ -1,12 +1,9 @@
 # PB Guild Tools: Privacy Policy
 
-> **Draft.** Fill in the parts in [brackets] before publishing. This is a plain-language
-> description of what the software does, not legal advice.
-
-_Last updated: [date]_
+_Last updated: 9 December 2026_
 
 PB Guild Tools is a World of Warcraft addon and a Discord bot, run by
-[operator name] ("we"). This policy explains what the bot stores about you and why.
+Omnimushu ("we"). This policy explains what the bot stores about you and why.
 
 ## What we collect
 
@@ -50,7 +47,7 @@ Item and spell look-ups send the search text (not your personal data) to Wowhead
 
 ## Where it's stored and for how long
 
-In a database on our hosting provider, [Railway, United States]. Data is kept while
+In a database on our hosting provider, Railway, in the EU. Data is kept while
 your guild uses the bot. When a server removes the bot, all of that server's data is
 deleted automatically 30 days later (if the bot is added back before then, nothing is
 deleted).
@@ -65,8 +62,8 @@ deleted).
   server that uses the bot. After `/forgetme` the bot won't link your characters again
   unless you use `/link` yourself. Remove the addon (or turn its sharing off) so your
   characters stop sending data.
-- Ask us to delete your data, or your server's data, at [contact: email or Discord
-  server]. We will delete it within [30] days.
+- Ask us to delete your data, or your server's data, on our [support Discord server](https://discord.gg/bJERJ6nrVj).
+  We will delete it within 30 days.
 
 ## Children
 
@@ -79,4 +76,4 @@ We'll post changes here and update the date above.
 
 ## Contact
 
-[contact: email or Discord server]
+Our support Discord server: https://discord.gg/bJERJ6nrVj

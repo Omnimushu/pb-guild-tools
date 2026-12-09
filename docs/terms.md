@@ -1,8 +1,6 @@
 # PB Guild Tools: Terms of Use
 
-> **Draft.** Fill in the parts in [brackets] before publishing. Not legal advice.
-
-_Last updated: [date]_
+_Last updated: 9 December 2026_
 
 By adding the PB Guild Tools bot to a Discord server, or using the addon with it, you
 agree to these terms.
@@ -26,4 +24,4 @@ agree to these terms.
 7. **Privacy.** See the [Privacy Policy](privacy.md).
 8. **Changes.** We may update these terms; we'll update the date above.
 
-Contact: [contact: email or Discord server]
+Contact: our support Discord server, https://discord.gg/bJERJ6nrVj
