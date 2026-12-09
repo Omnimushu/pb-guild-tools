@@ -1,0 +1,5 @@
+# Only the bot's code goes into the image.
+*
+!bot/requirements.txt
+!bot/app/
+bot/app/__pycache__
