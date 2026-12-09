@@ -63,9 +63,14 @@ local function GuildClubId()
     end
 end
 
+local lookedAt = 0
+local LOOK_AGAIN = 5   -- seconds: "no channel" is only believed this long (after a /reload
+                       -- the game loads the channels late and doesn't announce it)
+
 function ns.DiscordStream()
-    if discordStream == nil then
+    if discordStream == nil or (discordStream == false and GetTime() - lookedAt > LOOK_AGAIN) then
         discordStream = false
+        lookedAt = GetTime()
         local club = IsInGuild() and C_Club and C_Club.GetStreams and GuildClubId()
         for _, st in ipairs(club and ns.Try(C_Club.GetStreams, club) or {}) do
             if type(st.name) == "string" and st.name:lower():find("discord", 1, true) then
@@ -102,11 +107,24 @@ end
 -- Send queue. Lines wait here while the channel isn't available yet (just
 -- after login, before the game has loaded the guild's channels).
 ---------------------------------------------------------------------------
-local queue, ticking = {}, false
+local queue, ticking, retrying = {}, false, false
+local Start
+local RETRY_EVERY = 10
+
+-- While lines are waiting and the channel isn't there, check again now and then.
+local function RetryLater()
+    if retrying then return end
+    retrying = true
+    C_Timer.After(RETRY_EVERY, function()
+        retrying = false
+        if #queue > 0 and not ticking then Start() end
+    end)
+end
 
 local function Tick()
     if not CanSend() then
-        ticking = false                  -- keep the queue; Start() runs again when channels load
+        ticking = false                  -- keep the queue and try again shortly
+        RetryLater()
         return
     end
     local item = table.remove(queue, 1)
@@ -118,8 +136,12 @@ local function Tick()
     C_Timer.After(GCHAT_INTERVAL, Tick)
 end
 
-local function Start()
-    if ticking or #queue == 0 or not CanSend() then return end
+function Start()
+    if ticking or #queue == 0 then return end
+    if not CanSend() then
+        if IsInGuild() then RetryLater() end
+        return
+    end
     ticking = true
     C_Timer.After(0.5, Tick)
 end
@@ -263,6 +285,7 @@ ns.Command("guildsync", "on | off | test - live updates to Discord through the G
         local ok, err = pcall(C_Club.SendMessage, ds.club, ds.stream, text)
         ns.Print(ok and ("test line sent to " .. ds.name .. ". It should show in Discord, then vanish.")
             or ("the game refused: " .. tostring(err)))
+        Start()                                       -- and send anything that was waiting
         return
     end
     Start()

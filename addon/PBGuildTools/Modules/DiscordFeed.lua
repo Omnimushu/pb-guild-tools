@@ -216,9 +216,8 @@ ns.On("PLAYER_ENTERING_WORLD", function()
     asked = true
     C_Timer.After(12, function()
         local s = Store()
-        if s and ns.DiscordStream and ns.DiscordStream() then
-            ns.Emit("SYNC", { v = s.v or 0 }, "sync")
-        end
+        -- Queued like any update: it waits if the Guild Discord channel isn't loaded yet.
+        if s then ns.Emit("SYNC", { v = s.v or 0 }, "sync") end
     end)
 end)
 
