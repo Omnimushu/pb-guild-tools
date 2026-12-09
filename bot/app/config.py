@@ -29,8 +29,12 @@ class Settings:
 
 def get_settings() -> Settings:
     load_dotenv()
-    token = os.environ.get("DISCORD_TOKEN", "")
+    token = os.environ.get("DISCORD_TOKEN", "").strip()
     if not token:
+        if "DISCORD_TOKEN" in os.environ:
+            raise SystemExit("DISCORD_TOKEN is set but empty. On Railway this usually means it "
+                             "is a reference (${{...}}) to a variable that doesn't exist: give "
+                             "it the token itself instead.")
         raise SystemExit("DISCORD_TOKEN is not set. On a host such as Railway, add it as a "
                          "variable on this service; on your own PC, put it in bot/.env "
                          "(see .env.example).")
