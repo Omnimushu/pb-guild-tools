@@ -220,6 +220,9 @@ class Feed:
                          "trying a webhook", getattr(channel, "name", "?"))
                 self._use_webhook.add(server_id)
         hook = await self._webhook(channel)
+        if hook is None:                    # no permission yet: check again in a few minutes
+            self._blocked_until[server_id] = time.monotonic() + 300
+            return None
         if hook is not None:
             try:
                 return await hook.send(line, username=self.bot.user.display_name if self.bot.user else "PB Guild Tools",
@@ -245,7 +248,8 @@ class Feed:
                 hook = await channel.create_webhook(name="PB Guild Tools")
         except discord.HTTPException as e:
             log.warning("No webhook in #%s (%s): give the bot Manage Webhooks.", getattr(channel, "name", "?"), e)
-        self._hooks[channel.id] = hook
+        if hook is not None:
+            self._hooks[channel.id] = hook      # a missing one is looked for again next time
         return hook
 
     @staticmethod
