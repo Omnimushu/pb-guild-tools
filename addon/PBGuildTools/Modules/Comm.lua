@@ -190,12 +190,18 @@ end
 -- Hide our lines in chat (everyone with the addon), including the ones other
 -- members send.
 local function HideTagged(_, _, msg)
+    if issecretvalue and issecretvalue(msg) then return false end   -- can't be read: leave it
     local ok, hit = pcall(string.find, msg, ns.TAG, 1, true)
     if ok and hit == 1 then return true end
 end
-if ChatFrame_AddMessageEventFilter then
-    ChatFrame_AddMessageEventFilter("CHAT_MSG_GUILD", HideTagged)
-    ChatFrame_AddMessageEventFilter("CHAT_MSG_COMMUNITIES_CHANNEL", HideTagged)
+-- Newer clients moved ChatFrame_AddMessageEventFilter into ChatFrameUtil.
+local addFilter = ChatFrame_AddMessageEventFilter
+    or (ChatFrameUtil and ChatFrameUtil.AddMessageEventFilter)
+ns.hidingLines = false
+if addFilter then
+    for _, ev in ipairs({ "CHAT_MSG_GUILD", "CHAT_MSG_COMMUNITIES_CHANNEL" }) do
+        if pcall(addFilter, ev, HideTagged) then ns.hidingLines = true end
+    end
 end
 
 ---------------------------------------------------------------------------
@@ -321,7 +327,7 @@ ns.Command("guildsync", "on | off | test - live updates to Discord through the G
     SendNext()
     ns.Print("live updates through", ds and ("the " .. ds.name .. " channel:") or "Guild Discord (not found):",
         ns.db.settings.discordStream and "on" or "off", "| through guild chat:",
-        ns.db.settings.guildChat and "on" or "off", "| waiting to send:", #queue)
+        ns.db.settings.guildChat and "on" or "off", "| waiting to send:", #queue, "| hiding [GL1] lines:", ns.hidingLines and "yes" or "NO")
     if ns.lastDiscordError then print("   last error: " .. ns.lastDiscordError) end
 end)
 
