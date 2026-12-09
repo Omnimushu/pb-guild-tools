@@ -1,4 +1,5 @@
-# PB Guild Tools Discord bot. Build from the bot/ folder.
+# PB Guild Tools Discord bot. Build from the bot/ folder
+# (on Railway: Settings -> Root Directory = bot).
 FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -11,11 +12,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY app ./app
 
-# Run as a normal user, not root.
-RUN useradd --create-home pbgt && mkdir -p /data && chown pbgt /data
-USER pbgt
-
-# The database lives here: mount a persistent volume at /data.
-VOLUME ["/data"]
-
+# The database lives in /data: attach a persistent volume there (Railway: add a
+# Volume with mount path /data). No VOLUME line, because Railway refuses it, and no
+# separate user, because a non-root user can't write to Railway's volumes.
 CMD ["python", "-m", "app"]
