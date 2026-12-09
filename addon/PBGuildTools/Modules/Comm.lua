@@ -275,6 +275,19 @@ ns.Command("guildsync", "on | off | test - live updates to Discord through the G
     if arg == "guildchat on" or arg == "guildchat off" then ns.db.settings.guildChat = (arg == "guildchat on") end
     discordStream = nil
     local ds = ns.DiscordStream()
+    if arg == "test later" then
+        -- Same as test, but from a timer like real updates: shows whether the game
+        -- only lets this channel be used straight from a key press or click.
+        if not ds then ns.Print("no Guild Discord channel found.") return end
+        ns.Print("sending a test line from a timer in 3 seconds...")
+        C_Timer.After(3, function()
+            local text = ns.TAG .. ns.Encode("TEST", { f = ns.CharKey(), s = "l" .. time(), at = time(), later = 1 })
+            local ok, err = pcall(C_Club.SendMessage, ds.club, ds.stream, text)
+            ns.Print(ok and "timer test line handed to the game. Does it show in Discord?"
+                or ("the game refused the timer line: " .. tostring(err)))
+        end)
+        return
+    end
     if arg == "test" then
         local text = ns.TAG .. ns.Encode("TEST", { f = ns.CharKey(), s = "t" .. time(), at = time() })
         if not ds then

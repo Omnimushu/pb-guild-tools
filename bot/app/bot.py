@@ -132,6 +132,10 @@ class PBGuildToolsBot(discord.Client):
         if result is None:
             log.info("Ignored a [GL1] line typed into Discord by %s", message.author)
             return True
+        parsed = guildchat.parse_line(message.content) or {}
+        log.info("game line %s from %s (%s): %s", parsed.get("kind"), message.author,
+                 (parsed.get("fields") or {}).get("f", "?"),
+                 "rejected" if result.rejected else "duplicate" if result.duplicates else "ok")
         if result.rejected:
             log.info("guild chat line from %s rejected: %s", message.author, result.to_json()["reason"])
         if events:
