@@ -1,0 +1,86 @@
+# Publishes the addon when a version tag is pushed (git tag v1.0.2 && git push origin v1.0.2):
+# builds PBGuildTools-<version>.zip, uploads it to CurseForge, and makes a GitHub release.
+#
+# Needs:
+#   - repository secret CF_API_TOKEN (CurseForge author console -> API tokens)
+#   - "## X-Curse-Project-ID: <id>" in the TOC
+name: Release addon
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write          # create the GitHub release
+
+env:
+  ADDON: addon/PBGuildTools
+  GAME_VERSION: "1.60.1"   # WoW Forever on CurseForge
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read the version
+        id: meta
+        run: |
+          toc="$ADDON/PBGuildTools.toc"
+          version=$(grep -m1 '^## Version:' "$toc" | sed 's/^## Version:[[:space:]]*//' | tr -d '\r')
+          project=$(grep -m1 '^## X-Curse-Project-ID:' "$toc" | sed 's/^## X-Curse-Project-ID:[[:space:]]*//' | tr -d '\r')
+          lua=$(grep -m1 'ns.VERSION = ' "$ADDON/Core.lua" | sed 's/.*"\(.*\)".*/\1/')
+          tag="${GITHUB_REF_NAME#v}"
+          [ "$version" = "$tag" ] || { echo "::error::Tag $GITHUB_REF_NAME but the TOC says $version"; exit 1; }
+          [ "$lua" = "$version" ] || { echo "::error::Core.lua says $lua but the TOC says $version"; exit 1; }
+          [ -n "$project" ] || { echo "::error::No '## X-Curse-Project-ID:' line in the TOC"; exit 1; }
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "project=$project" >> "$GITHUB_OUTPUT"
+
+      - name: Build the zip
+        run: |
+          # every file the TOC loads must exist
+          while IFS= read -r line; do
+            f=$(echo "$line" | tr -d '\r' | tr '\\' '/' | xargs)
+            [ -z "$f" ] || [ "${f#\#}" != "$f" ] || [ -f "$ADDON/$f" ] || { echo "::error::The TOC lists $f but it doesn't exist"; exit 1; }
+          done < "$ADDON/PBGuildTools.toc"
+          mkdir -p dist
+          (cd addon && zip -qr "../dist/PBGuildTools-${{ steps.meta.outputs.version }}.zip" PBGuildTools)
+          unzip -l "dist/PBGuildTools-${{ steps.meta.outputs.version }}.zip"
+
+      - name: Changelog for this version
+        run: |
+          awk -v v="## ${{ steps.meta.outputs.version }}" '
+            index($0, v) == 1 { on = 1; next }
+            on && /^## / { exit }
+            on { print }' CHANGELOG.md > notes.md
+          [ -s notes.md ] || echo "Version ${{ steps.meta.outputs.version }}" > notes.md
+          cat notes.md
+
+      - name: Upload to CurseForge
+        env:
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+        run: |
+          [ -n "$CF_API_TOKEN" ] || { echo "::error::The CF_API_TOKEN secret isn't set"; exit 1; }
+          api=https://wow.curseforge.com/api
+          versions=$(curl -sSf -H "X-Api-Token: $CF_API_TOKEN" "$api/game/versions")
+          gv=$(echo "$versions" | jq --arg n "$GAME_VERSION" '[.[] | select(.name == $n) | .id] | first')
+          if [ "$gv" = "null" ] || [ -z "$gv" ]; then
+            echo "::error::CurseForge has no game version named $GAME_VERSION. Close ones:"
+            echo "$versions" | jq -r '.[] | select(.name | startswith("1.")) | "\(.id) \(.name)"' | tail -20
+            exit 1
+          fi
+          meta=$(jq -n --rawfile notes notes.md --argjson gv "$gv" --arg name "PB Guild Tools ${{ steps.meta.outputs.version }}" \
+            '{changelog: $notes, changelogType: "markdown", displayName: $name, gameVersions: [$gv], releaseType: "release"}')
+          curl -sSf -H "X-Api-Token: $CF_API_TOKEN" \
+            --form-string "metadata=$meta" \
+            -F "file=@dist/PBGuildTools-${{ steps.meta.outputs.version }}.zip" \
+            "$api/projects/${{ steps.meta.outputs.project }}/upload-file"
+          echo
+
+      - name: GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" "dist/PBGuildTools-${{ steps.meta.outputs.version }}.zip" \
+            --title "PB Guild Tools ${{ steps.meta.outputs.version }}" --notes-file notes.md
