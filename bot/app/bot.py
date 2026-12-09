@@ -8,7 +8,7 @@ import discord
 from discord import app_commands
 from discord.ext import tasks
 
-from . import commands_events, commands_officer, guildchat, lfg, privacy, roles, welcome
+from . import commands_events, commands_officer, guildchat, invite, lfg, privacy, roles, welcome
 from .commands_links import handle_link_message, link_replies, register_link_commands
 from .db import Database
 from .ingest import Event, Ingestor
@@ -92,6 +92,7 @@ class PBGuildToolsBot(discord.Client):
             self.tree.copy_global_to(guild=guild)
             await self.tree.sync(guild=guild)
         log.info("Logged in as %s in %d server(s)", self.user, len(self.guilds))
+        log.info("Invite link: %s", invite.invite_url(self.application_id))
 
     async def close(self) -> None:
         await self.wowhead.close()
@@ -583,6 +584,14 @@ def register_commands(bot: PBGuildToolsBot) -> None:
         await interaction.response.send_message(
             f"LFG posts go to {channel.mention} and close after {server['lfg_hours']:g}h. "
             f"Members can type `LFG <quest>` there or use `/lfg`.", ephemeral=True)
+
+    @tree.command(name="invite", description="Get the link to add PB Guild Tools to another Discord server")
+    async def invite_cmd(interaction: discord.Interaction):
+        await interaction.response.send_message(
+            "Add PB Guild Tools to your guild's Discord (you need **Manage Server** there):\n"
+            f"<{invite.invite_url(interaction.client.application_id)}>\n"
+            "Then follow the officer guide: install the addon, link the guild chat to Discord in game, "
+            "and run `/setup`.", ephemeral=True)
 
     @tree.command(name="forgetme", description="Delete everything PB Guild Tools has stored about you")
     @app_commands.describe(everywhere="Also in every other server that uses PB Guild Tools (default: just this one)")

@@ -24,14 +24,10 @@ Docker image and keeps a folder between restarts will do.
 
 ## 2. The invite link
 
-**OAuth2 → URL Generator**: tick the scopes **bot** and **applications.commands**, then
-these **Bot Permissions**:
+The bot builds it for you, with exactly the permissions it needs. Once it's running,
+type `/invite` in Discord, or look for the `Invite link:` line in its log.
 
-- View Channels, Send Messages, Send Messages in Threads, Embed Links,
-  Read Message History, Add Reactions, Use External Emojis
-- Manage Messages, Manage Webhooks, Manage Roles, Change Nickname
-
-Copy the **Generated URL**. That's the link guilds use to add the bot.
+For other people to use the link, turn on **Bot → Public Bot** in the Developer Portal.
 
 ## 3. Deploy on Railway
 
