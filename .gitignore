@@ -1,0 +1,23 @@
+# Secrets
+.env
+*.env
+config.local.json
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+build/
+dist/
+
+# Local data (the bot's database)
+*.db
+*.db-shm
+*.db-wal
+*.sqlite3
+logs/
+
+# Not part of the project: the guild's own artwork and a third-party emoji pack
+Purple Dawn/
+wow-emojis-main/

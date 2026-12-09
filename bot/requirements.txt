@@ -1,0 +1,2 @@
+# Pinned so the hosted bot builds the same every time (aiohttp comes with discord.py).
+discord.py==2.7.1

@@ -1,0 +1,35 @@
+## Interface: 16001
+## Title: PB Guild Tools
+## Notes: Guild tools that sync with your Discord server. /pbgt for commands.
+## Author: PB Guild Tools Team
+## Version: 1.0.0
+## SavedVariables: PBGuildToolsDB
+## SavedVariablesPerCharacter: PBGuildToolsCharDB
+## IconTexture: Interface\AddOns\PBGuildTools\Media\logo64
+
+Core.lua
+Modules\Character.lua
+Modules\Comm.lua
+Modules\DiscordFeed.lua
+Modules\Quests.lua
+Modules\Gold.lua
+Modules\Roster.lua
+Modules\Professions.lua
+Modules\Inventory.lua
+Modules\Events.lua
+Modules\Calendar.lua
+Modules\Loot.lua
+Modules\Motd.lua
+Modules\MainWindow.lua
+Modules\Members.lua
+Modules\GuildProfessions.lua
+Modules\EventForm.lua
+Modules\Raids.lua
+Modules\GuildLfg.lua
+Modules\GuildLoot.lua
+Modules\Achievements.lua
+Modules\DkpWindow.lua
+Modules\Kos.lua
+Modules\PvP.lua
+Modules\Recruit.lua
+Modules\MinimapButton.lua

@@ -1,0 +1,303 @@
+-- Comm: live updates from the game to the guild's Discord.
+--
+-- When an officer ticks "Separate Discord chat from Guild chat" (Guild
+-- Settings -> Discord), the guild gets a "Guild Discord" channel that Blizzard
+-- copies to Discord within seconds. We post short tagged lines there:
+--     [GL1]QA;f=Drakeo Hirashi-PvE;q=1234;s=17;t=The Defias Brotherhood
+-- The bot reads them in Discord, then deletes them; here they're hidden from
+-- the chat window. (Guild chat itself can be used instead with
+-- /pbgt guildsync guildchat on, for guilds without the separate channel.)
+--
+-- Every message carries f=<character key> and s=<unique id> so the bot can
+-- drop duplicates.
+local _, ns = ...
+
+ns.TAG = "[GL1]"
+
+local MAX_LEN = 255 - #ns.TAG
+local GCHAT_INTERVAL = 2.5        -- seconds between lines (stay well under chat throttling)
+local MAX_QUEUE = 200
+
+local session = time()            -- unique ids: "<login time>.<counter>"
+local counter = 0
+
+---------------------------------------------------------------------------
+-- Encoding
+---------------------------------------------------------------------------
+-- "|" starts a WoW escape code (the server rejects stray ones), and ; = are
+-- our separators.
+local function Clean(v)
+    v = tostring(v == nil and "" or v)
+    v = v:gsub("|", "/"):gsub("[;=\r\n]", " ")
+    return v
+end
+
+-- "KIND;k1=v1;k2=v2" with keys sorted, no tag. Fields with nil values are skipped.
+function ns.Encode(kind, fields)
+    local parts = { Clean(kind) }
+    local keys = {}
+    for k in pairs(fields or {}) do keys[#keys + 1] = k end
+    table.sort(keys)
+    for _, k in ipairs(keys) do
+        parts[#parts + 1] = Clean(k) .. "=" .. Clean(fields[k])
+    end
+    local msg = table.concat(parts, ";")
+    if #msg > MAX_LEN then msg = msg:sub(1, MAX_LEN) end
+    return msg
+end
+
+---------------------------------------------------------------------------
+-- The Guild Discord channel
+---------------------------------------------------------------------------
+local SendChat = (C_ChatInfo and C_ChatInfo.SendChatMessage) or SendChatMessage
+local discordStream             -- { club, stream, name } or false (none) or nil (not looked yet)
+
+local function GuildClubId()
+    if C_Club and C_Club.GetGuildClubId then
+        local id = ns.Try(C_Club.GetGuildClubId)
+        if id then return id end
+    end
+    local guildType = Enum and Enum.ClubType and Enum.ClubType.Guild or 2
+    for _, club in ipairs(C_Club and ns.Try(C_Club.GetSubscribedClubs) or {}) do
+        if club.clubType == guildType then return club.clubId end
+    end
+end
+
+function ns.DiscordStream()
+    if discordStream == nil then
+        discordStream = false
+        local club = IsInGuild() and C_Club and C_Club.GetStreams and GuildClubId()
+        for _, st in ipairs(club and ns.Try(C_Club.GetStreams, club) or {}) do
+            if type(st.name) == "string" and st.name:lower():find("discord", 1, true) then
+                discordStream = { club = club, stream = st.streamId, name = st.name }
+                break
+            end
+        end
+    end
+    return discordStream or nil
+end
+
+-- Returns true if sent.
+local function SendToDiscord(text)
+    local ds = ns.DiscordStream()
+    if ds and ns.db.settings.discordStream then
+        local ok, err = pcall(C_Club.SendMessage, ds.club, ds.stream, text)
+        if ok then return true end
+        ns.lastDiscordError = tostring(err)
+    end
+    if ns.db.settings.guildChat and IsInGuild() then
+        ns.Try(SendChat, text, "GUILD")
+        return true
+    end
+    return false
+end
+
+-- Can we send right now?
+local function CanSend()
+    if not IsInGuild() then return false end
+    return (ns.db.settings.discordStream and ns.DiscordStream() ~= nil) or ns.db.settings.guildChat or false
+end
+
+---------------------------------------------------------------------------
+-- Send queue. Lines wait here while the channel isn't available yet (just
+-- after login, before the game has loaded the guild's channels).
+---------------------------------------------------------------------------
+local queue, ticking = {}, false
+
+local function Tick()
+    if not CanSend() then
+        ticking = false                  -- keep the queue; Start() runs again when channels load
+        return
+    end
+    local item = table.remove(queue, 1)
+    if not item then
+        ticking = false
+        return
+    end
+    SendToDiscord(ns.TAG .. item.msg)
+    C_Timer.After(GCHAT_INTERVAL, Tick)
+end
+
+local function Start()
+    if ticking or #queue == 0 or not CanSend() then return end
+    ticking = true
+    C_Timer.After(0.5, Tick)
+end
+
+local function Queue(msg, key)
+    if not IsInGuild() then return end
+    if key then
+        for _, item in ipairs(queue) do
+            if item.key == key then item.msg = msg return end
+        end
+    end
+    if #queue >= MAX_QUEUE then table.remove(queue, 1) end
+    queue[#queue + 1] = { key = key, msg = msg }
+    Start()
+end
+
+function ns.GuildChatQueueSize() return #queue end
+
+-- Look for the channel again when the game loads or changes the guild's channels.
+for _, ev in ipairs({ "CLUB_STREAMS_LOADED", "CLUB_STREAM_ADDED", "CLUB_STREAM_REMOVED",
+                      "CLUB_STREAM_UPDATED", "PLAYER_GUILD_UPDATE", "INITIAL_CLUBS_LOADED" }) do
+    ns.On(ev, function()
+        discordStream = nil
+        C_Timer.After(1, Start)
+    end)
+end
+
+-- Hide our lines in chat (everyone with the addon), including the ones other
+-- members send.
+local function HideTagged(_, _, msg)
+    local ok, hit = pcall(string.find, msg, ns.TAG, 1, true)
+    if ok and hit == 1 then return true end
+end
+if ChatFrame_AddMessageEventFilter then
+    ChatFrame_AddMessageEventFilter("CHAT_MSG_GUILD", HideTagged)
+    ChatFrame_AddMessageEventFilter("CHAT_MSG_COMMUNITIES_CHANNEL", HideTagged)
+end
+
+---------------------------------------------------------------------------
+-- Public: send a live update
+---------------------------------------------------------------------------
+-- kind: short message type ("QA", "QP", "CH", ...); fields: table; key:
+-- optional, newer messages with the same key replace queued older ones.
+function ns.Emit(kind, fields, key)
+    if not ns.db.settings.liveEnabled then return end
+    counter = counter + 1
+    fields = fields or {}
+    fields.f = ns.CharKey()
+    fields.s = session .. "." .. counter
+    Queue(ns.Encode(kind, fields), key)
+end
+
+---------------------------------------------------------------------------
+-- Linking to Discord
+---------------------------------------------------------------------------
+-- Linking one character links every character on this WoW account (the bot
+-- matches them by the account id sent with CH), so members do this once.
+-- Usually not even that: the bot links people automatically from the Discord
+-- account Blizzard shows on their lines.
+local function SendLink(code)
+    code = (code or ""):upper():gsub("[^A-Z0-9]", "")
+    if #code < 4 then
+        ns.Print("that doesn't look like a link code. Type /link in your guild's Discord to get one.")
+        return
+    end
+    ns.Emit("LINK", { code = code, a = ns.AccountId() })
+    ns.db.linkSent = true
+    if CanSend() then
+        ns.Print("link code sent. You'll get a Discord DM in a few seconds. Your alts link automatically.")
+    else
+        ns.Print("link code saved; it's sent as soon as your guild's Guild Discord channel is available "
+            .. "(an officer turns it on in Guild Settings -> Discord).")
+    end
+end
+
+local function PopupEditBox(popup)
+    return popup.editBox or popup.EditBox or (popup.GetEditBox and popup:GetEditBox())
+end
+
+StaticPopupDialogs["PBGUILDTOOLS_LINK"] = {
+    text = "|cff33ccffPB Guild Tools|r\n\nIn your guild's Discord, type |cffffd100/link|r\nand paste the code here:",
+    button1 = "Link",
+    button2 = "Later",
+    hasEditBox = true,
+    maxLetters = 12,
+    OnShow = function(self)
+        local eb = PopupEditBox(self)
+        if eb then eb:SetText("") eb:SetFocus() end
+    end,
+    OnAccept = function(self)
+        local eb = PopupEditBox(self)
+        SendLink(eb and eb:GetText())
+    end,
+    EditBoxOnEnterPressed = function(self)
+        local popup = self:GetParent()
+        SendLink(self:GetText())
+        popup:Hide()
+    end,
+    EditBoxOnEscapePressed = function(self) self:GetParent():Hide() end,
+    timeout = 0,
+    whileDead = true,
+    hideOnEscape = true,
+    preferredIndex = 3,
+}
+
+ns.Command("link", "[code] - link to your Discord account (once per WoW account; get the code with /link in Discord)", function(code)
+    if code and code ~= "" then
+        SendLink(code)
+    else
+        StaticPopup_Show("PBGUILDTOOLS_LINK")
+    end
+end)
+
+-- First login with PB Guild Tools: explain how to link (once per WoW account).
+ns.On("PLAYER_ENTERING_WORLD", function()
+    if ns.db.linkSent or ns.db.linkHintShown or not IsInGuild() then return end
+    C_Timer.After(12, function()
+        if ns.db.linkSent or ns.db.linkHintShown then return end
+        ns.db.linkHintShown = true
+        ns.Print("connect your characters to your guild's Discord: type |cffffd100/link|r in Discord, then "
+            .. "|cffffd100" .. ns.SLASH[1] .. " link|r here and paste the code. Only needed once.")
+    end)
+end)
+
+---------------------------------------------------------------------------
+-- Commands
+---------------------------------------------------------------------------
+ns.Command("guildsync", "on | off | test - live updates to Discord through the Guild Discord channel", function(arg)
+    arg = (arg or ""):lower()
+    if arg == "on" or arg == "off" then ns.db.settings.discordStream = (arg == "on") end
+    if arg == "guildchat on" or arg == "guildchat off" then ns.db.settings.guildChat = (arg == "guildchat on") end
+    discordStream = nil
+    local ds = ns.DiscordStream()
+    if arg == "test" then
+        local text = ns.TAG .. ns.Encode("TEST", { f = ns.CharKey(), s = "t" .. time(), at = time() })
+        if not ds then
+            ns.Print("no Guild Discord channel found. An officer ticks \"Separate Discord chat from Guild "
+                .. "chat\" in Guild Settings -> Discord Settings.")
+            return
+        end
+        local ok, err = pcall(C_Club.SendMessage, ds.club, ds.stream, text)
+        ns.Print(ok and ("test line sent to " .. ds.name .. ". It should show in Discord, then vanish.")
+            or ("the game refused: " .. tostring(err)))
+        return
+    end
+    Start()
+    ns.Print("live updates through", ds and ("the " .. ds.name .. " channel:") or "Guild Discord (not found):",
+        ns.db.settings.discordStream and "on" or "off", "| through guild chat:",
+        ns.db.settings.guildChat and "on" or "off", "| waiting to send:", #queue)
+    if ns.lastDiscordError then print("   last error: " .. ns.lastDiscordError) end
+end)
+
+-- "/pbgt chatinfo": every chat channel and guild/community stream this client
+-- knows, for when the Guild Discord channel isn't found.
+ns.Command("chatinfo", "- list chat channels and guild/community streams (Discord link troubleshooting)", function()
+    ns.Print("chat channels:")
+    local list = GetChannelList and { GetChannelList() } or {}
+    for i = 1, #list, 3 do
+        print(string.format("   /%s %s", tostring(list[i]), tostring(list[i + 1])))
+    end
+    if not (C_Club and C_Club.GetSubscribedClubs) then
+        print("   (no C_Club on this client)")
+        return
+    end
+    ns.Print("guild and communities:")
+    for _, club in ipairs(ns.Try(C_Club.GetSubscribedClubs) or {}) do
+        print(string.format("   club %s \"%s\" type %s", tostring(club.clubId), tostring(club.name),
+            tostring(club.clubType)))
+        for _, st in ipairs(ns.Try(C_Club.GetStreams, club.clubId) or {}) do
+            local extra = {}
+            for k, v in pairs(st) do
+                if k ~= "name" and k ~= "streamId" and k ~= "streamType" and type(v) ~= "table" then
+                    extra[#extra + 1] = k .. "=" .. tostring(v)
+                end
+            end
+            table.sort(extra)
+            print(string.format("      stream %s \"%s\" type %s %s", tostring(st.streamId), tostring(st.name),
+                tostring(st.streamType), table.concat(extra, " ")))
+        end
+    end
+end)
