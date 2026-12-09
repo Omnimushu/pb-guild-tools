@@ -219,6 +219,22 @@ ns.On("CRAFT_UPDATE", scanCraft)
 ns.On("SKILL_LINES_CHANGED", ScheduleSkills)
 ns.On("PLAYER_ENTERING_WORLD", function() C_Timer.After(12, SendSkills) end)
 
+-- The bot's data started empty: skills and every known recipe again.
+ns.OnResendAll(function()
+    local c = Char()
+    if not c or not ns.db.settings.shareProfessions then return end
+    c.professionsSent = nil
+    SendSkills()
+    for prof, known in pairs(c.recipes or {}) do
+        local all = {}
+        for id, name in pairs(known) do all[#all + 1] = ns.Pack(id, name) end
+        if #all > 0 then
+            table.sort(all)
+            ns.EmitChunks("PR", { p = prof }, all)
+        end
+    end
+end)
+
 ns.Command("professions", "show what PB Guild Tools shares about your professions (scan: diagnostics)", function(arg)
     if (arg or ""):lower() == "scan" then
         Diagnose()

@@ -49,6 +49,18 @@ class SnapshotTests(unittest.TestCase):
         self.db.run("INSERT INTO game_channels VALUES (?,?,?)", (22, SERVER, 200))
         self.assertEqual(feed.channel(SERVER), "channel 22")
 
+    def test_data_id_stable_until_server_data_is_deleted(self):
+        from app import privacy
+
+        def data_id():
+            snap = gamefeed.snapshot(self.db, SERVER)[-1]
+            return dict(p.split("=", 1) for p in snap.split(";")[1:])["d"]
+        first = data_id()
+        self.assertTrue(first)
+        self.assertEqual(data_id(), first)              # same data: addons don't resend
+        privacy.purge_server(self.db, SERVER)
+        self.assertNotEqual(data_id(), first)           # starts empty: addons send everything
+
     def test_snapshot_contents(self):
         now = int(time.time())
         eid = events.create(self.db, SERVER, "Deadmines run", "Meet at the inn", now + 3600, OFFICER)

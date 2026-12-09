@@ -169,6 +169,16 @@ local function Snapshot()
     end
 end
 
+-- The bot's data started empty: every quest in full, not just new ones.
+ns.OnResendAll(function()
+    local c = ns.db.chars[ns.CharKey()]
+    if not c or not ns.db.settings.shareQuests then return end
+    local quests = ReadQuestLog()
+    c.quests, c.questsAt = quests, time()
+    SendList(quests)
+    for id, q in pairs(quests) do SendAccepted(id, q) end
+end)
+
 ns.On("PLAYER_ENTERING_WORLD", function()
     baselineNeeded = true
     C_Timer.After(3, Snapshot)

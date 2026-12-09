@@ -25,7 +25,9 @@ CREATE TABLE IF NOT EXISTS servers (
     welcome_dm      INTEGER NOT NULL DEFAULT 1,
     feed_v          INTEGER NOT NULL DEFAULT 0, -- version of the data last sent to the game
     events_channel_id INTEGER,                  -- where events made in game are posted (else announce)
-    left_at         INTEGER                     -- the bot was removed from this server (data purged later)
+    left_at         INTEGER,                    -- the bot was removed from this server (data purged later)
+    data_id         TEXT                        -- random; new whenever this server's data starts empty,
+                                                -- so addons know to send everything again
 );
 CREATE TABLE IF NOT EXISTS tokens (
     token_hash  TEXT PRIMARY KEY,
@@ -297,6 +299,7 @@ class Database:
         ("servers", "feed_v", "INTEGER NOT NULL DEFAULT 0"),
         ("servers", "events_channel_id", "INTEGER"),
         ("servers", "left_at", "INTEGER"),
+        ("servers", "data_id", "TEXT"),
         ("events", "kind", "TEXT NOT NULL DEFAULT 'event'"),
         ("events", "size", "INTEGER NOT NULL DEFAULT 0"),
         ("events", "team", "TEXT"),
@@ -328,6 +331,8 @@ class Database:
     # --- servers -----------------------------------------------------------
     def server(self, server_id: int) -> sqlite3.Row:
         self.conn.execute("INSERT OR IGNORE INTO servers (server_id) VALUES (?)", (server_id,))
+        self.conn.execute("UPDATE servers SET data_id = lower(hex(randomblob(4))) "
+                          "WHERE server_id = ? AND data_id IS NULL", (server_id,))
         return self.one("SELECT * FROM servers WHERE server_id = ?", (server_id,))
 
     def set_lfg(self, server_id: int, channel_id: int | None, hours: float | None) -> None:

@@ -200,6 +200,20 @@ function ns.On(event, fn)
 end
 
 ---------------------------------------------------------------------------
+-- Send everything again. Normally the addon only sends changes; when the
+-- bot's data starts empty (new database, server data deleted) it says so in
+-- its snapshot (DiscordFeed BSNAP d=) and every module sends its full data.
+---------------------------------------------------------------------------
+local resenders = {}
+function ns.OnResendAll(fn) resenders[#resenders + 1] = fn end
+function ns.ResendAll()
+    for _, fn in ipairs(resenders) do
+        local ok, err = pcall(fn)
+        if not ok and geterrorhandler then geterrorhandler()(err) end   -- report, keep going
+    end
+end
+
+---------------------------------------------------------------------------
 -- Logo. Addons can't download pictures, so a guild's own logo has to ship in
 -- Media/ (two files: <name>64.tga and <name>256.tga) and be listed here.
 -- Everyone else (other guilds, no guild) gets the PB Guild Tools robot.

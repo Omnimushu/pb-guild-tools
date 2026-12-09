@@ -151,6 +151,15 @@ ns.On("BANKFRAME_CLOSED", function()
 end)
 ns.On("PLAYER_ENTERING_WORLD", function() Schedule("bags", 15) end)
 
+-- The bot's data started empty: full lists again (the bank on the next visit).
+ns.OnResendAll(function()
+    local c = Char()
+    if not c then return end
+    c.inventoryFullAt = {}
+    Schedule("bags", 5)
+    if bankOpen then Schedule("bank", 5) end
+end)
+
 ns.Command("inventory", "send | on | off - share your bags and bank for Discord's /find", function(arg)
     arg = (arg or ""):lower()
     if arg == "on" or arg == "off" then

@@ -155,6 +155,11 @@ local HANDLERS = {
         local keep = {}
         for _, id in ipairs(Split(f.ev, ",")) do keep[tonumber(id) or 0] = true end
         for id in pairs(s.events) do if not keep[id] then s.events[id] = nil end end
+        -- A new data id means the bot's data started empty: send ours again.
+        if f.d and f.d ~= "" and f.d ~= s.dataId then
+            s.dataId = f.d
+            C_Timer.After(3, ns.ResendAll)
+        end
         return "events"
     end,
 }

@@ -15,7 +15,8 @@ Messages (all carry v=<data version>, which only goes up):
   BMOTD  t=text, at, by (empty t = cleared)
   BLR    r=highest guild rank that counts as officer
   BKOSX  n=name taken off the KoS list in Discord
-  BSNAP  end of a full update: lr, ev=ids of every upcoming event
+  BSNAP  end of a full update: lr, ev=ids of every upcoming event, d=data id (when it
+         changes, the bot's data started empty: addons send everything again)
 
 Long messages are split: "[GL1]>id/i/n>piece" (the addon joins the pieces).
 Members ask for a catch-up at login with SYNC;v=<their version>; requests that
@@ -156,7 +157,8 @@ def snapshot(db, server_id: int, member_name=lambda _uid: None) -> list[str]:
         out.append(event_payload(db, server_id, ev, v, member_name))
     out.append(encode("BDKS", {"d": "~".join(dkp_rows(db, server_id, None, member_name)), "v": v}))
     out.append(motd_payload(db, server_id, v))
-    out.append(encode("BSNAP", {"lr": db.server(server_id)["loot_rank"], "ev": ",".join(ids), "v": v}))
+    s = db.server(server_id)
+    out.append(encode("BSNAP", {"lr": s["loot_rank"], "ev": ",".join(ids), "d": s["data_id"], "v": v}))
     return out
 
 

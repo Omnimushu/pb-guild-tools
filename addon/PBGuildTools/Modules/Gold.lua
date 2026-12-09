@@ -133,6 +133,7 @@ ns.On("PLAYER_ENTERING_WORLD", function()
     C_Timer.After(8, SendToday)       -- today's totals (and current money) after login
 end)
 ns.On("PLAYER_MONEY", OnMoney)
+ns.OnResendAll(SendToday)
 
 ---------------------------------------------------------------------------
 -- /pbgt gold
