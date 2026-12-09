@@ -566,6 +566,34 @@ local function SpecDebug()
         out[#out + 1] = "GetSpecializationInfo(" .. i .. "): " .. show(pcall(getInfo, i))
     end
     out[#out + 1] = "Talent trees read as: " .. show(pcall(FromTalents))
+    -- Newer talent systems (Forever has no classic GetTalentTabInfo).
+    local function has(t, name) return (t and t[name]) and "yes" or "no" end
+    out[#out + 1] = "GetNumTalents " .. has(_G, "GetNumTalents") .. ", GetTalentInfo " .. has(_G, "GetTalentInfo")
+        .. ", C_ClassTalents " .. has(_G, "C_ClassTalents") .. ", C_Traits " .. has(_G, "C_Traits")
+        .. ", C_SpecializationInfo " .. has(_G, "C_SpecializationInfo") .. ", C_Talent " .. has(_G, "C_Talent")
+    if GetTalentInfo then
+        out[#out + 1] = "GetTalentInfo(1,1): " .. show(pcall(GetTalentInfo, 1, 1))
+        out[#out + 1] = "GetTalentInfo(1): " .. show(pcall(GetTalentInfo, 1))
+    end
+    if C_ClassTalents and C_ClassTalents.GetActiveConfigID then
+        local okc, cfg = pcall(C_ClassTalents.GetActiveConfigID)
+        out[#out + 1] = "Active talent config: " .. show(okc, cfg)
+        if okc and cfg and C_Traits and C_Traits.GetConfigInfo then
+            local oki, info = pcall(C_Traits.GetConfigInfo, cfg)
+            if oki and type(info) == "table" then
+                out[#out + 1] = "  name " .. tostring(info.name) .. ", trees "
+                    .. table.concat(info.treeIDs or {}, ",")
+            end
+        end
+    end
+    for _, t in ipairs({ "C_SpecializationInfo", "C_Talent", "C_ClassTalents" }) do
+        if type(_G[t]) == "table" then
+            local names = {}
+            for k in pairs(_G[t]) do names[#names + 1] = k end
+            table.sort(names)
+            out[#out + 1] = t .. ": " .. table.concat(names, " ")
+        end
+    end
     return out
 end
 
