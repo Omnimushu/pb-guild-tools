@@ -57,12 +57,21 @@ local function FromSpecialization()
     if type(name) == "string" and name ~= "" then return name end
 end
 
+-- Some clients answer with the class ("Paladin") where a spec should be:
+-- that's no spec at all.
+local function RealSpec(name)
+    if type(name) ~= "string" or name == "" then return false end
+    local low = name:lower()
+    local className, classToken = UnitClass("player")
+    return low ~= (className or ""):lower() and low ~= (classToken or ""):lower()
+end
+
 -- Read from the game, or nil, nil.
 function Members.AutoSpec()
     local ok, spec, talents = pcall(FromTalents)
-    if ok and spec then return spec, talents end
+    if ok and RealSpec(spec) then return spec, talents end
     ok, spec = pcall(FromSpecialization)
-    if ok and spec then return spec, nil end
+    if ok and RealSpec(spec) then return spec, nil end
     return nil, nil
 end
 
@@ -551,6 +560,12 @@ local function SpecDebug()
     end
     local getSpec = GetSpecialization or (C_SpecializationInfo and C_SpecializationInfo.GetSpecialization)
     out[#out + 1] = "GetSpecialization: " .. (getSpec and show(pcall(getSpec)) or "missing")
+    local getInfo = GetSpecializationInfo or (C_SpecializationInfo and C_SpecializationInfo.GetSpecializationInfo)
+    local ok, i = pcall(getSpec or error)
+    if getInfo and ok and type(i) == "number" then
+        out[#out + 1] = "GetSpecializationInfo(" .. i .. "): " .. show(pcall(getInfo, i))
+    end
+    out[#out + 1] = "Talent trees read as: " .. show(pcall(FromTalents))
     return out
 end
 
