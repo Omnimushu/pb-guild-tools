@@ -208,21 +208,61 @@ local function HideTagged(_, event, msg)
     if ok and hit == 1 then return true end
 end
 for _, ev in ipairs({ "CHAT_MSG_COMMUNITIES_CHANNEL", "CHAT_MSG_GUILD", "CHAT_MSG_CHANNEL",
-                      "CHAT_MSG_SYSTEM", "CLUB_MESSAGE_ADDED" }) do
+                      "CHAT_MSG_SYSTEM" }) do
     ns.On(ev, function(_, a1) Note("event " .. ev, a1) end)
 end
-ns.Command("chatdebug", "- which chat events and filters the Guild Discord lines arrive through", function()
+-- A club message: can its text be read?
+ns.On("CLUB_MESSAGE_ADDED", function(_, club, stream, msgId)
+    Note("event CLUB_MESSAGE_ADDED", club)
+    if not (C_Club and C_Club.GetMessageInfo) then Note("GetMessageInfo", nil) return end
+    local ok, info = pcall(C_Club.GetMessageInfo, club, stream, msgId)
+    if not ok then Note("GetMessageInfo error", info) return end
+    Note("GetMessageInfo content", type(info) == "table" and info.content or info)
+end)
+
+-- Capture every event for a few seconds around a test line, to find the one
+-- the chat window shows Guild Discord lines with.
+local NOISY = { COMBAT_LOG_EVENT_UNFILTERED = true, UPDATE_MOUSEOVER_UNIT = true, CURSOR_CHANGED = true,
+                SPELL_UPDATE_COOLDOWN = true, ACTIONBAR_UPDATE_COOLDOWN = true, BAG_UPDATE_COOLDOWN = true,
+                MODIFIER_STATE_CHANGED = true, GLOBAL_MOUSE_DOWN = true, GLOBAL_MOUSE_UP = true }
+local capture = CreateFrame("Frame")
+local captured
+capture:SetScript("OnEvent", function(_, event, a1, a2)
+    if not captured or NOISY[event] or event:find("^UNIT_") or event:find("^NAME_PLATE") then return end
+    local e = captured[event] or { n = 0 }
+    captured[event] = e
+    e.n = e.n + 1
+    if not e.a1 then e.a1, e.a2 = Describe(a1), Describe(a2) end
+end)
+
+ns.Command("chatdebug", "- find which events Guild Discord lines arrive through (sends a test line)", function()
     ns.Print("filter attached:", ns.hidingLines and "yes" or "no",
-        "| via", ChatFrame_AddMessageEventFilter and "ChatFrame_AddMessageEventFilter"
-            or (ChatFrameUtil and ChatFrameUtil.AddMessageEventFilter and "ChatFrameUtil") or "nothing",
         "| secret values:", issecretvalue and "yes" or "no")
-    local keys = {}
-    for k in pairs(chatSeen) do keys[#keys + 1] = k end
-    table.sort(keys)
-    if #keys == 0 then ns.Print("nothing seen yet: send a line (/pbgt guildsync test), then try again.") end
-    for _, k in ipairs(keys) do
-        print(string.format("   %s: %d, last %s", k, chatSeen[k].n, chatSeen[k].last))
-    end
+    local ds = ns.DiscordStream()
+    if not ds then ns.Print("no Guild Discord channel found.") return end
+    captured = {}
+    pcall(capture.RegisterAllEvents, capture)
+    local text = ns.TAG .. ns.Encode("TEST", { f = ns.CharKey(), s = "d" .. time(), at = time() })
+    pcall(C_Club.SendMessage, ds.club, ds.stream, text)
+    ns.Print("test line sent; listening for 4 seconds...")
+    C_Timer.After(4, function()
+        pcall(capture.UnregisterAllEvents, capture)
+        local keys = {}
+        for k in pairs(chatSeen) do keys[#keys + 1] = k end
+        table.sort(keys)
+        for _, k in ipairs(keys) do
+            print(string.format("   %s: %d, last %s", k, chatSeen[k].n, chatSeen[k].last))
+        end
+        local names = {}
+        for k in pairs(captured) do names[#names + 1] = k end
+        table.sort(names)
+        print("   events in those 4 seconds:")
+        for _, k in ipairs(names) do
+            local e = captured[k]
+            print(string.format("     %s x%d (%s, %s)", k, e.n, e.a1, e.a2))
+        end
+        captured = nil
+    end)
 end)
 
 -- Newer clients moved ChatFrame_AddMessageEventFilter into ChatFrameUtil.
