@@ -4,9 +4,9 @@
 --
 -- DKP  a=<amount, negative to remove>, r=<reason>, b=<batch id>,
 --      d="Name~Name~..." (split into parts for big raids)
--- The bot only accepts it from guild ranks allowed to award loot (/setup).
--- Balances come back from Discord through the live feed (DiscordFeed.lua). Until they do,
--- changes made here are shown as "(+10)" (PBGuildToolsDB.dkpPending).
+-- Only officer ranks (/pbgt officerrank) may change DKP. Each change is a
+-- ledger entry shared with the guild's addons (GuildSync.lua); balances are
+-- the sum of the ledger. It's also sent to the bot so Discord shows it.
 local _, ns = ...
 
 local ROWS = 16
@@ -27,8 +27,7 @@ local batchCounter = 0
 ---------------------------------------------------------------------------
 -- Data
 ---------------------------------------------------------------------------
--- [character name] = DKP, from Discord. A linked member's balance is shown
--- next to each of their characters.
+-- [character name] = DKP, from the guild's shared ledger.
 local function Balances()
     local map = {}
     local list = ns.Incoming("dkp")
@@ -44,14 +43,8 @@ local function Balances()
     return map
 end
 
--- Changes sent from here that Discord's numbers don't include yet.
-local function Pending()
-    local map = {}
-    for _, p in ipairs(ns.db.dkpPending or {}) do
-        for _, n in ipairs(p.names or {}) do map[n] = (map[n] or 0) + (p.amount or 0) end
-    end
-    return map
-end
+-- Changes are in the ledger straight away, so nothing is ever pending now.
+local function Pending() return {} end
 
 -- Raid or party members (and you), as "First Surname".
 local function GroupMembers()
@@ -134,32 +127,23 @@ function Window.Send(amount, reason, names)
         return false
     end
     if not ns.CanChangeDkp() then
-        ns.Print(ns.NotOfficerText("change DKP"), "(Officer ranks are set with /setup in Discord.)")
+        ns.Print(ns.NotOfficerText("change DKP"), "(The Guild Master sets officer ranks: " .. ns.SLASH[1] .. " officerrank.)")
         return false
     end
     reason = Clean(reason):sub(1, 100)
     batchCounter = batchCounter + 1
     local batch = string.format("%d%d", time() % 100000, batchCounter)
+    ns.Feed.AddDkp(amount, names, reason ~= "" and reason or nil)
     ns.EmitChunks("DKP", { a = amount, r = reason ~= "" and reason or nil, b = batch }, names)
-    ns.db.dkpPending = ns.db.dkpPending or {}
-    table.insert(ns.db.dkpPending, { at = time(), amount = amount, names = names })
     local who = #names == 1 and names[1] or (#names .. " members")
-    ns.Print(string.format("%s%d DKP %s %s%s. Discord will show it once it's synced.",
+    ns.Print(string.format("%s%d DKP %s %s%s.",
         amount > 0 and "+" or "", amount, amount > 0 and "to" or "from", who,
         reason ~= "" and (" (" .. reason .. ")") or ""))
     Window.Refresh()
     return true
 end
 
--- Discord's numbers include everything sent before the last logout, so on a
--- fresh login clear older changes once newer data has come from Discord.
-ns.On("PLAYER_ENTERING_WORLD", function(_, isLogin)
-    if not isLogin or not ns.db.dkpPending then return end
-    local seen = ns.IncomingAt()
-    for i = #ns.db.dkpPending, 1, -1 do
-        if (ns.db.dkpPending[i].at or 0) < seen then table.remove(ns.db.dkpPending, i) end
-    end
-end)
+ns.OnReady(function() ns.db.dkpPending = nil end)    -- from 1.0.0
 
 ---------------------------------------------------------------------------
 -- UI

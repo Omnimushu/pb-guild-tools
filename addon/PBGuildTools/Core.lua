@@ -100,7 +100,7 @@ function ns.NormalizeName(name)
     return name
 end
 
--- Data from Discord: the bot's live lines (DiscordFeed.lua).
+-- Guild data shared between addons (GuildSync.lua): events, DKP, MOTD, officer rank.
 -- ns.Incoming("events") etc.; nil when there's none.
 function ns.Incoming(key)
     local feed = ns.Feed and ns.Feed.Data()
@@ -108,7 +108,7 @@ function ns.Incoming(key)
     return feed and feed[key]
 end
 
--- When Discord data last arrived (0 if never).
+-- When the shared guild data last changed (0 if never).
 function ns.IncomingAt()
     local t = ns.Feed and ns.Feed.Data()
     return type(t) == "table" and type(t.app) == "table" and tonumber(t.app.seen) or 0
@@ -201,8 +201,8 @@ end
 
 ---------------------------------------------------------------------------
 -- Send everything again. Normally the addon only sends changes; when the
--- bot's data starts empty (new database, server data deleted) it says so in
--- its snapshot (DiscordFeed BSNAP d=) and every module sends its full data.
+-- bot's data was lost (new database, server data deleted) a member types
+-- /pbgt guildsync resend and every module sends its full data.
 ---------------------------------------------------------------------------
 local resenders = {}
 function ns.OnResendAll(fn) resenders[#resenders + 1] = fn end

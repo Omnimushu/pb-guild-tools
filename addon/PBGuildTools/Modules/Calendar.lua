@@ -11,7 +11,7 @@ local Cal = {}
 ns.Calendar = Cal
 
 local DESC_MAX = 250
-local FOOTER = "Sign up in game with /pbgt or in Discord."
+local FOOTER = "Sign up in game with /pbgt."
 
 local function C(name) return C_Calendar and C_Calendar[name] end
 

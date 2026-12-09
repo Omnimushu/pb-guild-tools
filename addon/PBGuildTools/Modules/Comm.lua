@@ -365,12 +365,17 @@ end)
 ---------------------------------------------------------------------------
 -- Commands
 ---------------------------------------------------------------------------
-ns.Command("guildsync", "on | off | test - live updates to Discord through the Guild Discord channel", function(arg)
+ns.Command("guildsync", "on | off | test | resend - live updates to Discord through the Guild Discord channel", function(arg)
     arg = (arg or ""):lower()
     if arg == "on" or arg == "off" then ns.db.settings.discordStream = (arg == "on") end
     if arg == "guildchat on" or arg == "guildchat off" then ns.db.settings.guildChat = (arg == "guildchat on") end
     discordStream = nil
     local ds = ns.DiscordStream()
+    if arg == "resend" then
+        ns.ResendAll()
+        ns.Print("sending all your characters' data to Discord again (a line every few seconds while you play).")
+        return
+    end
     if arg == "test later" then
         -- Same as test, but from a timer like real updates: shows whether the game
         -- only lets this channel be used straight from a key press or click.

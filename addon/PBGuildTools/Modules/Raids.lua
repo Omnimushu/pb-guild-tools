@@ -1,7 +1,7 @@
 -- Raids section: countdown to the next raid, the schedule (by team), and the
 -- selected raid's signups with roles. Members pick a role and sign up;
 -- officers accept or bench people (right-click). Raids are events with
--- kind = "raid" (made in Discord with /event create raid:True, or here).
+-- kind = "raid" (made here by officers).
 local _, ns = ...
 
 local Raids = {}
@@ -299,7 +299,7 @@ end, function(p)
         p.cancel:Hide()
         p.signups:SetItems({})
         p.empty:SetText(teamFilter ~= "" and ("No upcoming raids for " .. teamFilter .. ".") or
-            ("No raids planned." .. (officer and " Make one with New raid." or " Officers plan them here or in Discord.")))
+            ("No raids planned." .. (officer and " Make one with New raid." or " Officers plan them here.")))
         p.hint:SetText("")
         return
     end
@@ -317,7 +317,7 @@ end, function(p)
     p.calendar:SetShown(ev.cal == false and ev.at > time() and ns.Calendar and ns.Calendar.CanAdd() or false)
     p.cancel:SetShown(ns.CanManageEvent(ev) and true or false)
     p.signups:SetItems(Raids.Signups(ev))
-    p.hint:SetText(officer and "Right-click a signup to accept or bench them. Discord updates within seconds."
+    p.hint:SetText(officer and "Right-click a signup to accept or bench them. The guild sees it at once."
         or "Pick your role, then Sign up. Officers accept the raid team.")
 end, nil, "Interface\\Icons\\INV_Misc_Head_Dragon_01")
 

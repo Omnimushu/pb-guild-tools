@@ -8,7 +8,7 @@ import discord
 from discord import app_commands
 from discord.ext import tasks
 
-from . import commands_events, commands_officer, gamefeed, guildchat, lfg, privacy, roles, welcome
+from . import commands_events, commands_officer, guildchat, lfg, privacy, roles, welcome
 from .commands_links import handle_link_message, link_replies, register_link_commands
 from .db import Database
 from .ingest import Event, Ingestor
@@ -31,7 +31,6 @@ class PBGuildToolsBot(discord.Client):
         self._warned_delete: set[int] = set()
         self.db = db
         self.ingestor = Ingestor(db)
-        self.feed = gamefeed.Feed(self)   # Discord -> game data lines
         self.tree = app_commands.CommandTree(self)
         self.wowhead = Wowhead(db.conn)   # item/spell lookups (Forever data)
         register_commands(self)
@@ -39,7 +38,7 @@ class PBGuildToolsBot(discord.Client):
 
     async def setup_hook(self) -> None:
         self.add_view(LfgView(self))      # buttons keep working after restarts
-        self.add_view(commands_events.EventView(self))
+        self.add_view(commands_events.EventView(self))   # old event posts: "sign up in game"
         self.add_dynamic_items(welcome.LinkCodeButton)
         self.expire_posts.start()
         self.check_roles.start()
@@ -112,18 +111,6 @@ class PBGuildToolsBot(discord.Client):
         if guildchat.from_game(message.application_id, message.author.bot):
             self.db.run("INSERT OR REPLACE INTO game_channels VALUES (?,?,?)",
                         (message.channel.id, message.guild.id, int(time.time())))
-            if (message.content or "").startswith((guildchat.TAG + "B", guildchat.TAG + ">")):
-                # Someone typed bot data into the Guild Discord chat in game: the addons
-                # may have believed it, so send the real data again and tell the admins.
-                await commands_officer.audit(self, message.guild.id,
-                    f"⚠️ {message.author.mention} posted fake {self.user.display_name} data in guild chat. "
-                    "I've sent the real data again.")
-                self.loop.create_task(self.feed.request(message.guild.id, 0, force=True))
-                try:
-                    await message.delete()
-                except discord.HTTPException:
-                    pass
-                return True
         ours, events, result = guildchat.process(
             self.ingestor, message.guild.id, message.author.id, message.application_id,
             message.author.bot, message.content)
@@ -316,14 +303,8 @@ class PBGuildToolsBot(discord.Client):
         refresh: set[int] = set()
         refresh_events: set[int] = set()
         role_servers: set[int] = set()
-        dkp_servers: set[int] = set()
-        started = int(time.time())
         for ev in events:
             try:
-                if ev.kind == "sync":
-                    self.loop.create_task(self.feed.request(ev.server_id, ev.ref))
-                if ev.kind in ("dkp", "loot"):
-                    dkp_servers.add(ev.server_id)
                 if ev.kind == "quest_gone":
                     for post in self.db.open_posts(ev.server_id, ev.quest_id, ev.charkey):
                         await self.close_post(post["id"], f"quest {ev.reason}")
@@ -344,7 +325,7 @@ class PBGuildToolsBot(discord.Client):
                     await commands_events.post_new_event(self, ev.ref)
                 elif ev.kind == "event_changed":
                     refresh_events.add(ev.ref)
-                elif ev.kind in ("levelup", "loot", "dkp", "kos"):
+                elif ev.kind in ("levelup", "loot", "dkp", "kos", "motd"):
                     await commands_officer.post_event(self, ev)
                 elif ev.kind == "kos_bounty":
                     await self.dm(ev.user_id, ev.reason)
@@ -352,7 +333,7 @@ class PBGuildToolsBot(discord.Client):
                     log.info("TEST message from %s (server %s)", ev.charkey, ev.server_id)
             except Exception:
                 log.exception("Error handling %s", ev)
-            if ev.kind in ("linked", "roles"):
+            if ev.kind in ("linked", "roles", "officer_rank"):
                 role_servers.add(ev.server_id)
         for sid in role_servers:
             guild = self.get_guild(sid)
@@ -361,11 +342,6 @@ class PBGuildToolsBot(discord.Client):
                     await roles.sync_guild(self, guild)
                 except Exception:
                     log.exception("Role sync failed in %s", guild)
-        for sid in dkp_servers:
-            try:
-                await self.feed.dkp_changed(sid, since=started - 120)
-            except Exception:
-                log.exception("Couldn't send DKP to the game in %s", sid)
         for post_id in refresh:
             await self.refresh_post(post_id)
         for event_id in refresh_events:

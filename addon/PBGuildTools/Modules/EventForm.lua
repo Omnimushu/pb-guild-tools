@@ -1,5 +1,5 @@
--- "New event" / "New raid" window: make a guild event in game. It goes to
--- Discord (posted with signup buttons) and, if ticked, onto the game's calendar.
+-- "New event" / "New raid" window: make a guild event in game. It's shared with
+-- the guild's addons, posted in Discord and, if ticked, put on the game's calendar.
 -- Times are this PC's local time (the same clock the Events list shows).
 local _, ns = ...
 

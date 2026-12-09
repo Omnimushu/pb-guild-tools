@@ -1,11 +1,12 @@
--- Events: guild events made in Discord with /event create, and signing up from game.
+-- Events: guild events made in game by officers, and signing up for them.
 --
--- Events arrive from Discord through the live feed (ns.Incoming("events")):
---   { id, title, at (unix time), desc, yes = {names}, maybe = {names}, no = count, me = "yes"|"maybe"|"no"|"" }
--- SU  signup from game: e=<event id>, st=yes|maybe|no (keyed per event, so
---     changing your mind before it's sent only sends the last answer)
--- Your answers are kept in PBGuildToolsDB.signups[id] = { st, at } so they show
--- straight away, before Discord's copy comes back.
+-- Events are shared between guild members' addons (GuildSync.lua) and read with
+-- ns.Incoming("events"):
+--   { id (hex), title, at (unix time), desc, yes = {names}, maybe = {names}, no = count, me = "yes"|"maybe"|"no"|"" }
+-- Every change is also sent to the bot so Discord can show it:
+-- SU  e=<event id>, st=yes|maybe|no, r=role (keyed per event, so changing your
+--     mind before it's sent only sends the last answer)
+-- The role you picked is kept in PBGuildToolsDB.signups[id] = { st, at, role }.
 local _, ns = ...
 
 local WORDS = {
@@ -30,13 +31,11 @@ ns.EventWhen = function(at) return date("%a %d %b %H:%M", at) end
 
 local function Find(id)
     for _, ev in ipairs(Events()) do
-        if ev.id == id then return ev end
+        if tostring(ev.id) == tostring(id) then return ev end
     end
 end
 
 function ns.MySignup(ev)
-    local mine = ns.db.signups and ns.db.signups[ev.id]
-    if mine and mine.at >= ns.IncomingAt() then return mine.st end
     return ev.me ~= "" and ev.me or nil
 end
 
@@ -55,7 +54,7 @@ local function Count(t) return type(t) == "table" and #t or tonumber(t) or 0 end
 
 local function Show(ev, detailed)
     local st = ns.MySignup(ev)
-    print(string.format("  |cffffd100#%d|r %s - %s - %d going, %d tentative - you: %s",
+    print(string.format("  |cffffd100#%s|r %s - %s - %d going, %d tentative - you: %s",
         ev.id, ev.title or "?", When(ev.at), Count(ev.yes), Count(ev.maybe), st and LABEL[st] or "not answered"))
     if detailed then
         if ev.desc and ev.desc ~= "" then print("     " .. ev.desc) end
@@ -64,8 +63,8 @@ local function Show(ev, detailed)
     end
 end
 
-ns.Command("events", "[id] - upcoming guild events from Discord", function(arg)
-    local id = tonumber(arg)
+ns.Command("events", "[id] - upcoming guild events", function(arg)
+    local id = (arg or ""):lower():match("^#?(%x+)$")
     if id then
         local ev = Find(id)
         if ev then Show(ev, true) else ns.Print("no event #" .. id .. ".") end
@@ -73,8 +72,7 @@ ns.Command("events", "[id] - upcoming guild events from Discord", function(arg)
     end
     local list = Events()
     if #list == 0 then
-        ns.Print(ns.Incoming() and "no upcoming events." or
-            "no events yet. Officers create them here (New event) or in Discord with /event create.")
+        ns.Print("no upcoming events. Officers make them in " .. ns.SLASH[1] .. " -> Events (New event).")
         return
     end
     ns.Print("upcoming events (sign up: " .. ns.SLASH[1] .. " signup <id> yes|maybe|no):")
@@ -82,8 +80,7 @@ ns.Command("events", "[id] - upcoming guild events from Discord", function(arg)
 end)
 
 ns.Command("signup", "<id> yes|maybe|no - answer a guild event", function(arg)
-    local id, word = (arg or ""):lower():match("^#?(%d+)%s*(%a*)$")
-    id = tonumber(id)
+    local id, word = (arg or ""):lower():match("^#?(%x+)%s+(%a+)$")
     local st = WORDS[word or ""]
     if not id or not st then
         ns.Print("usage: " .. ns.SLASH[1] .. " signup <event id> yes|maybe|no  (see " .. ns.SLASH[1] .. " events)")
@@ -91,37 +88,33 @@ ns.Command("signup", "<id> yes|maybe|no - answer a guild event", function(arg)
     end
     local ev = Find(id)
     if not ev then
-        ns.Print("no event #" .. id .. ". New events arrive from Discord by themselves (the guild needs its Guild Discord channel).")
+        ns.Print("no event #" .. id .. ". See " .. ns.SLASH[1] .. " events.")
         return
     end
     ns.Signup(ev, st)
 end)
 
 -- Answer an event (used by /pbgt signup, the Events tab and Raids). role:
--- tank|healer|dps for raids (nil keeps the one Discord has).
+-- tank|healer|dps for raids (nil keeps the one you had).
 function ns.Signup(ev, st, role)
     ns.db.signups = ns.db.signups or {}
     ns.db.signups[ev.id] = { st = st, at = time(), role = role }
+    ns.Feed.Signup(ev.id, st, role)
     ns.Emit("SU", { e = ev.id, st = st, r = role }, "su:" .. ev.id)
-    ns.Print(string.format("%s: %s%s. Discord updates when this reaches the bot.", ev.title or ("#" .. ev.id),
+    ns.Print(string.format("%s: %s%s.", ev.title or ("#" .. ev.id),
         LABEL[st], role and st ~= "no" and (" as " .. role) or ""))
 end
 
 ---------------------------------------------------------------------------
--- Making events in game. The bot creates it, posts it in Discord and sends it
--- back (BEV with our n= nonce); until then it's listed as "sending".
---   EVN  n=nonce t=title at d=description k=event|raid sz=size tm=team cal=1
+-- Making events. The event is shared with the guild at once (GuildSync.lua),
+-- and sent to the bot so it's posted in Discord:
+--   EVN  n=id t=title at d=description k=event|raid sz=size tm=team cal=1
 --   EVX  e=id                cancel (creator or officers)
 --   RA   e=id n=name st=in|out|""   officers: accept / bench a raid signup
 --   CAL  e=id                it's on the in-game guild calendar now
 ---------------------------------------------------------------------------
 local MAX_TITLE, MAX_DESC, MAX_TEAM = 50, 80, 20
-local PENDING_FOR = 15 * 60
 ns.EVENT_LIMITS = { title = MAX_TITLE, desc = MAX_DESC, team = MAX_TEAM }
-
-local function Nonce()
-    return string.format("%04x%04x", math.random(0, 65535), math.random(0, 65535))
-end
 
 -- spec = { title, at, desc, kind = "event"|"raid", size, team, calendar = true|false }
 -- Returns ok, message.
@@ -135,14 +128,15 @@ function ns.CreateEvent(spec)
     if spec.calendar and ns.Calendar then
         onCal, calMsg = ns.Calendar.Add({ title = title, at = spec.at, desc = spec.desc, kind = spec.kind })
     end
-    local n = Nonce()
-    ns.Emit("EVN", { n = n, t = title, at = spec.at, d = strtrim(spec.desc or ""):sub(1, MAX_DESC),
-                     k = spec.kind == "raid" and "raid" or nil, sz = spec.kind == "raid" and spec.size or nil,
-                     tm = spec.kind == "raid" and strtrim(spec.team or ""):sub(1, MAX_TEAM) or nil,
-                     cal = onCal and 1 or nil }, "evn:" .. n)
-    ns.db.pendingEvents = ns.db.pendingEvents or {}
-    ns.db.pendingEvents[n] = { title = title, at = spec.at, kind = spec.kind, sent = time() }
-    local msg = string.format("%s sent to Discord; it shows here once the bot has posted it.", title)
+    local raid = spec.kind == "raid"
+    local id = ns.Feed.NewId()
+    local desc = strtrim(spec.desc or ""):sub(1, MAX_DESC)
+    local team = raid and strtrim(spec.team or ""):sub(1, MAX_TEAM) or nil
+    ns.Feed.PutEvent({ id = id, title = title, at = spec.at, desc = desc, kind = raid and "raid" or "event",
+                       size = raid and spec.size or nil, team = team ~= "" and team or nil, cal = onCal or nil })
+    ns.Emit("EVN", { n = id, t = title, at = spec.at, d = desc, k = raid and "raid" or nil,
+                     sz = raid and spec.size or nil, tm = team, cal = onCal and 1 or nil }, "evn:" .. id)
+    local msg = string.format("%s posted for the guild.", title)
     if spec.calendar then
         msg = msg .. (onCal and " Added to the in-game calendar." or (" Not added to the calendar: " .. (calMsg or "?") .. "."))
     end
@@ -151,58 +145,35 @@ function ns.CreateEvent(spec)
     return true, msg
 end
 
--- Events I made that the bot hasn't sent back yet.
-function ns.PendingEvents()
-    local out, known = {}, {}
-    for _, ev in ipairs(Events()) do if ev.nonce then known[ev.nonce] = true end end
-    for n, p in pairs(ns.db.pendingEvents or {}) do
-        if known[n] or (p.sent or 0) < time() - PENDING_FOR then
-            ns.db.pendingEvents[n] = nil
-        else
-            out[#out + 1] = p
-        end
-    end
-    table.sort(out, function(a, b) return a.at < b.at end)
-    return out
-end
+-- Kept for older callers: events now show straight away.
+function ns.PendingEvents() return {} end
 
 function ns.CanManageEvent(ev)
     return ns.CanChangeDkp() or (ev.by and ev.by == ns.PlayerName())
 end
 
 function ns.CancelEvent(ev)
+    ns.Feed.CancelEvent(ev.id)
     ns.Emit("EVX", { e = ev.id }, "evx:" .. ev.id)
-    ns.Print(string.format("cancelling %s (Discord updates in a moment).", ev.title or ("#" .. ev.id)))
-end
-
--- The feed's own copy of an event, to show changes before Discord confirms them.
-local function Stored(id)
-    local s = ns.Feed and ns.Feed.Store and ns.Feed.Store()
-    return s and s.events and s.events[id]
-end
-
-local function Without(list, name)
-    local out = {}
-    for _, n in ipairs(list or {}) do if n:lower() ~= name:lower() then out[#out + 1] = n end end
-    return out
+    ns.Print(string.format("cancelled %s.", ev.title or ("#" .. ev.id)))
 end
 
 -- Officers: st = "in" (accepted), "out" (bench) or "" (undecided).
 function ns.SetRoster(ev, name, st)
     if not ns.CanChangeDkp() then ns.Print(ns.NotOfficerText("accept raid signups")) return end
+    ns.Feed.SetRoster(ev.id, name, st)
     ns.Emit("RA", { e = ev.id, n = name, st = st }, "ra:" .. ev.id .. ":" .. name)
-    local s = Stored(ev.id)
-    if s then
-        s.accepted, s.bench = Without(s.accepted, name), Without(s.bench, name)
-        if st == "in" then table.insert(s.accepted, name) elseif st == "out" then table.insert(s.bench, name) end
-    end
 end
 
--- Someone (us) put a Discord event on the in-game calendar.
+-- Someone (us) put a guild event on the in-game calendar.
 function ns.MarkOnCalendar(ev)
     ns.Emit("CAL", { e = ev.id }, "cal:" .. ev.id)
-    local s = Stored(ev.id)
-    if s then s.cal = true end
+    local s = ns.Feed.Store()
+    local stored = s and s.events[ev.id]
+    if stored and ns.CanChangeDkp() then
+        ns.Feed.PutEvent({ id = ev.id, title = stored.title, at = stored.at, desc = stored.desc, kind = stored.kind,
+                           size = stored.size, team = stored.team, cal = true })
+    end
 end
 
 function ns.AddEventToCalendar(ev)
@@ -232,7 +203,7 @@ ns.On("PLAYER_ENTERING_WORLD", function()
             ns.Print("guild events coming up:")
             for _, ev in ipairs(soon) do Show(ev) end
         end
-        -- Officers who can: events from Discord that aren't on the game's calendar yet.
+        -- Officers who can: guild events that aren't on the game's calendar yet.
         if ns.Calendar and ns.Calendar.CanAdd() then
             local n = 0
             for _, ev in ipairs(Events()) do

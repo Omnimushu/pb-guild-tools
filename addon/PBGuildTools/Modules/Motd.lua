@@ -1,8 +1,9 @@
--- MOTD: the message of the day set in Discord with /motd set.
+-- MOTD: a message of the day officers set with /pbgt motd set <text>.
 --
--- Arrives through the live feed: ns.Incoming("motd") = { text, at, by }. A new one is shown
--- once at login; /pbgt motd shows it any time, and officers who can edit the
--- in-game guild MOTD can copy it there with /pbgt motd apply.
+-- Shared with the guild's addons (GuildSync.lua) and sent to the bot, which
+-- posts it in Discord. ns.Incoming("motd") = { text, at, by }. A new one is shown
+-- once (at login or when it arrives); /pbgt motd shows it any time, and officers
+-- who can edit the in-game guild MOTD can copy it there with /pbgt motd apply.
 local _, ns = ...
 
 local function Motd()
@@ -11,7 +12,7 @@ local function Motd()
 end
 
 local function ShowMotd(m)
-    ns.Print("|cffffd100Discord message of the day:|r " .. m.text
+    ns.Print("|cffffd100Message of the day:|r " .. m.text
         .. (m.by and m.by ~= "" and ("  |cff999999- " .. m.by .. "|r") or ""))
 end
 
@@ -47,14 +48,26 @@ local function SetGuildMotd(text)
     return false
 end
 
-ns.Command("motd", "[apply] - Discord's message of the day (apply: officers copy it to the guild MOTD)", function(arg)
+ns.Command("motd", "[set <text>|clear|apply] - the guild's message of the day (officers set it; apply copies it to the game's guild MOTD)", function(arg)
+    local word, rest = (arg or ""):match("^(%S*)%s*(.-)%s*$")
+    word = (word or ""):lower()
+    if word == "set" or word == "clear" then
+        if not ns.CanChangeDkp() then ns.Print(ns.NotOfficerText("set the message of the day")) return end
+        local text = word == "set" and rest:gsub("|", "/"):sub(1, 200) or ""
+        if word == "set" and text == "" then ns.Print("usage: " .. ns.SLASH[1] .. " motd set <text>") return end
+        ns.db.motdSeenAt = time() + 5
+        ns.Feed.SetMotd(text)
+        ns.Emit("MO", { t = text }, "mo")
+        ns.Print(text ~= "" and "message of the day set for the guild." or "message of the day cleared.")
+        return
+    end
     local m = Motd()
     if not m then
-        ns.Print("no message of the day from Discord.")
+        ns.Print("no message of the day. Officers set one with " .. ns.SLASH[1] .. " motd set <text>.")
         return
     end
     ShowMotd(m)
-    if (arg or ""):lower() == "apply" then
+    if word == "apply" then
         if not CanEdit() then
             ns.Print("you can't edit the guild message of the day.")
         elseif SetGuildMotd(m.text:sub(1, 255)) then

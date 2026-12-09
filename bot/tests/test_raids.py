@@ -1,8 +1,8 @@
 """Events and raids made in game, roles, accept/bench, calendar flag."""
 import time
 
-from app import events, gamefeed
-from tests.test_features import ALT, DRAKEO, MEMBER, SERVER, Base
+from app import events
+from tests.test_features import ALT, DRAKEO, SERVER, Base
 
 NOW = int(time.time())
 
@@ -42,29 +42,45 @@ class RaidTests(Base):
         self.assertIn("past", self.create(at=NOW + 400 * 86400).to_json()["reason"])
         self.assertIn("needs a title", self.create(t="").to_json()["reason"])
 
-    def test_roles_roster_and_feed(self):
+    def test_roles_and_roster_by_game_id(self):
         self.create()
         eid = self.db.one("SELECT id FROM events")["id"]
-        self.send("SU", ALT, e=eid, st="yes", r="healer")
-        self.send("SU", DRAKEO, e=eid, st="yes", r="tank")
-        self.send("SU", ALT, e=eid, st="yes")                  # no role: keeps healer
-        r = self.send("RA", ALT, e=eid, n="Drakeo Hirashi", st="in")
+        gid = "abc123"                                         # the game's id for it (the nonce)
+        self.send("SU", ALT, e=gid, st="yes", r="healer")
+        self.send("SU", DRAKEO, e=gid, st="yes", r="tank")
+        self.send("SU", ALT, e=gid, st="yes")                  # no role: keeps healer
+        r = self.send("RA", ALT, e=gid, n="Drakeo Hirashi", st="in")
         self.assertIn("can't manage raid signups", r.to_json()["reason"])
-        self.send("RA", DRAKEO, e=eid, n="kali hirashi", st="out")
-        self.send("RA", DRAKEO, e=eid, n="Drakeo Hirashi", st="in")
-        self.assertIn("no such signup", self.send("RA", DRAKEO, e=eid, n="Nobody", st="in").to_json()["reason"])
+        self.send("RA", DRAKEO, e=gid, n="kali hirashi", st="out")
+        self.send("RA", DRAKEO, e=gid, n="Drakeo Hirashi", st="in")
+        self.assertIn("no such signup", self.send("RA", DRAKEO, e=gid, n="Nobody", st="in").to_json()["reason"])
         su = {s["name"]: s for s in events.signups(self.db, SERVER, eid)["yes"]}
         self.assertEqual((su["Kali Hirashi"]["role"], su["Kali Hirashi"]["roster"]), ("healer", "out"))
         self.assertEqual((su["Drakeo Hirashi"]["role"], su["Drakeo Hirashi"]["roster"]), ("tank", "in"))
-        p = gamefeed.event_payload(self.db, SERVER, events.get(self.db, eid), 7)
-        f = dict(x.split("=", 1) for x in p.split(";")[1:])
-        self.assertEqual((f["k"], f["sz"], f["tm"], f["by"], f["n"]), ("raid", "40", "Team A", "Drakeo Hirashi", "abc123"))
-        self.assertEqual(sorted(f["r"].split("~")), ["Drakeo Hirashi^t", "Kali Hirashi^h"])
-        self.assertEqual((f["a"], f["b"]), ("Drakeo Hirashi", "Kali Hirashi"))
-        self.assertNotIn("cal", f)
-        self.send("CAL", ALT, e=eid)
-        p = gamefeed.event_payload(self.db, SERVER, events.get(self.db, eid), 8)
-        self.assertIn(";cal=1;", p)
+        self.send("CAL", ALT, e=gid)
+        self.assertEqual(events.get(self.db, eid)["on_calendar"], 1)
+
+    def test_older_addons_use_the_bot_id(self):
+        self.create()
+        eid = self.db.one("SELECT id FROM events")["id"]
+        self.send("SU", ALT, e=eid, st="maybe")
+        self.assertEqual(len(events.signups(self.db, SERVER, eid)["maybe"]), 1)
+
+    def test_motd_from_game(self):
+        r = self.send("MO", DRAKEO, t="Raid at 8, bring pots")
+        self.assertEqual(r.events[0].kind, "motd")
+        s = self.db.server(SERVER)
+        self.assertEqual((s["motd"], s["motd_by"]), ("Raid at 8, bring pots", "Drakeo Hirashi"))
+        self.assertIn("can't set the message", self.send("MO", ALT, t="hi").to_json()["reason"])
+        self.send("MO", DRAKEO, t="")
+        self.assertIsNone(self.db.server(SERVER)["motd"])
+
+    def test_officer_rank_only_from_guild_master(self):
+        self.assertIn("isn't the Guild Master", self.send("LR", DRAKEO, r=3).to_json()["reason"])
+        self.send("CH", DRAKEO, n="Drakeo Hirashi", gri=0)
+        r = self.send("LR", DRAKEO, r=3)
+        self.assertEqual(r.events[0].kind, "officer_rank")
+        self.assertEqual(self.db.server(SERVER)["loot_rank"], 3)
 
     def test_cancel_from_game(self):
         self.create()
@@ -79,9 +95,3 @@ class RaidTests(Base):
         eid = events.create(self.db, SERVER, "Party", None, NOW + 3600, 0, created_char=ALT)
         self.send("EVX", ALT, e=eid)
         self.assertEqual(events.get(self.db, eid)["status"], "cancelled")
-
-    def test_plain_events_have_no_raid_fields(self):
-        eid = events.create(self.db, SERVER, "Party", None, NOW + 60, MEMBER)
-        p = gamefeed.event_payload(self.db, SERVER, events.get(self.db, eid), 3)
-        for key in (";k=", ";sz=", ";r=", ";a=", ";b=", ";cal="):
-            self.assertNotIn(key, p)

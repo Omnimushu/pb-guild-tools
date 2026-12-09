@@ -222,8 +222,8 @@ class Ingestor:
 
     # --- message handlers ------------------------------------------------------
     def _on_sync(self, server_id, charkey, f, now, res, token):
-        """Just logged in: send what changed since v (gamefeed.Feed.request)."""
-        res.events.append(Event("sync", server_id, charkey, ref=_int(f.get("v"), 0) or 0))
+        """Addons before 1.0.1 asked for a catch-up at login. Discord can't send
+        anything into the game, so there's nothing to answer."""
 
     def _on_test(self, server_id, charkey, f, now, res, token):
         res.events.append(Event("test", server_id, charkey, user_id=token["user_id"]))
@@ -435,8 +435,16 @@ class Ingestor:
                     (server_id, charkey, place, item_id))
 
     # --- events and loot -------------------------------------------------------------
+    def _event(self, server_id, f):
+        """e= is the game's id for the event (made in game) or, from older addons, ours."""
+        ref = str(f.get("e", "")).strip()
+        ev = events.by_nonce(self.db, server_id, ref) if ref else None
+        if ev is None and ref.isdigit():
+            ev = events.get(self.db, int(ref))
+        return ev
+
     def _on_su(self, server_id, charkey, f, now, res, token):
-        ev = events.get(self.db, _int(f.get("e"), 0))
+        ev = self._event(server_id, f)
         status = str(f.get("st", ""))
         if not ev or ev["server_id"] != server_id or ev["status"] != "open":
             res.reasons.append("unknown or closed event")
@@ -455,7 +463,7 @@ class Ingestor:
                     and char["rank_index"] <= self.db.server(server_id)["loot_rank"])
 
     def _open_event(self, server_id, f, res):
-        ev = events.get(self.db, _int(f.get("e"), 0))
+        ev = self._event(server_id, f)
         if not ev or ev["server_id"] != server_id or ev["status"] != "open":
             res.reasons.append("unknown or closed event")
             return None
@@ -576,6 +584,30 @@ class Ingestor:
             who = names[0] if len(targets) == 1 else f"{len(targets)} members"
             res.events.append(Event("dkp", server_id, charkey,
                                     reason=f"{amount:+d} DKP to **{who}** ({reason}) — by {by}"))
+
+    def _on_mo(self, server_id, charkey, f, now, res, token):
+        """Officers set the message of the day in game: t=text (empty clears it)."""
+        if not self._is_officer(server_id, charkey):
+            res.reasons.append(f"{charkey} can't set the message of the day (guild rank)")
+            return
+        text = str(f.get("t", "")).strip()[:255] or None
+        self.db.conn.execute("UPDATE servers SET motd = ?, motd_at = ?, motd_by = ? WHERE server_id = ?",
+                             (text, now, _char_name(charkey), server_id))
+        if text:
+            res.events.append(Event("motd", server_id, charkey, reason=text))
+
+    def _on_lr(self, server_id, charkey, f, now, res, token):
+        """The Guild Master sets which guild ranks count as officers: r=highest rank index."""
+        char = self.db.character(server_id, charkey)
+        if not char or char["rank_index"] != 0:
+            res.reasons.append(f"{charkey} isn't the Guild Master")
+            return
+        rank = _int(f.get("r"))
+        if rank is None or not 0 <= rank <= 9:
+            res.reasons.append("bad officer rank")
+            return
+        self.db.conn.execute("UPDATE servers SET loot_rank = ? WHERE server_id = ?", (rank, server_id))
+        res.events.append(Event("officer_rank", server_id, charkey, ref=rank))
 
     # --- Kill on Sight -----------------------------------------------------------
     @staticmethod

@@ -1,9 +1,10 @@
 -- Loot and DKP: officers award loot in game, everyone can check DKP.
 --
 -- LOOT  w=<winner name>, c=<DKP cost>, i=<item id>, n=<item name>
---       The bot only accepts it from guild ranks allowed in Discord's /setup
---       (loot_rank, default 0-1). Each award is its own message (no key).
--- DKP standings arrive through the live feed: ns.Incoming("dkp") = { { name, dkp }, ... }.
+--       Only officer ranks may award (0 up to the rank the Guild Master sets
+--       with /pbgt officerrank, default 0-1). Each award is a DKP ledger entry
+--       shared with the guild (GuildSync.lua) and sent to the bot for Discord.
+-- DKP standings: ns.Incoming("dkp") = { { name, dkp }, ... }.
 -- Awards are also kept in PBGuildToolsDB.loot (last 100) for /pbgt loot.
 local _, ns = ...
 
@@ -54,9 +55,10 @@ ns.Command("award", "<name> <DKP cost> [item] - officers: give loot (shift-click
     end
     local rank = MyRankIndex()
     if not rank or rank > LootRank() then
-        ns.Print(ns.NotOfficerText("award loot"), "(Officer ranks are set with /setup in Discord.)")
+        ns.Print(ns.NotOfficerText("award loot"), "(The Guild Master sets officer ranks: " .. ns.SLASH[1] .. " officerrank.)")
         return
     end
+    if cost ~= 0 then ns.Feed.AddDkp(-cost, { name }, itemName or "loot") end
     ns.Emit("LOOT", { w = name, c = cost, i = itemID, n = itemName })
     ns.db.loot = ns.db.loot or {}
     table.insert(ns.db.loot, 1, { w = name, c = cost, i = itemID, n = itemName, at = time() })
@@ -89,7 +91,7 @@ end
 function ns.PrintDkp(arg)
     local list = ns.Incoming("dkp")
     if type(list) ~= "table" or #list == 0 then
-        ns.Print("no DKP standings yet. They arrive from Discord by themselves (the guild needs its Guild Discord channel).")
+        ns.Print("no DKP yet. Officers give it in " .. ns.SLASH[1] .. " -> DKP; it's shared with every guild member's addon.")
         return
     end
     arg = (arg or ""):lower()
@@ -109,3 +111,18 @@ function ns.PrintDkp(arg)
         end
     end
 end
+
+-- The Guild Master picks which ranks are officers (0 up to this rank index).
+ns.Command("officerrank", "[rank number] - Guild Master: ranks 0 to this one are officers (DKP, loot, events)", function(arg)
+    local n = tonumber(arg)
+    if not n then
+        ns.Print(string.format("officer ranks are 0-%d (0 = Guild Master). Guild Master: %s officerrank <number>.",
+            LootRank(), ns.SLASH[1]))
+        return
+    end
+    if MyRankIndex() ~= 0 then ns.Print("only the Guild Master can change this.") return end
+    n = math.max(0, math.min(9, math.floor(n)))
+    ns.Feed.SetLootRank(n)
+    ns.Emit("LR", { r = n }, "lr")
+    ns.Print(string.format("guild ranks 0-%d are officers now.", n))
+end)

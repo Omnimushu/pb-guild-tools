@@ -10,7 +10,6 @@
 --   * guild addon channel (prefix GLKoS) so online members see changes at once
 --   * ns.Emit to the bot (KOS, KOSDEL, KOSKILL), which keeps the master list,
 --     decides who killed first, DMs bounty posters and announces in Discord
---   * removals made in Discord come back through the live feed (BKOSX)
 -- Saved in PBGuildToolsDB.kos[guild][key] = entry (key = name without spaces/hyphens, lowercase).
 local _, ns = ...
 
@@ -483,7 +482,7 @@ end
 ---------------------------------------------------------------------------
 -- Receiving
 ---------------------------------------------------------------------------
--- Taken off the list in Discord (/kos remove), from the bot's data lines.
+-- Taken off the list (kept for callers; removals are shared over GLKoS).
 function Kos.ApplyRemoved(name)
     if not name or name == "" or not Kos.Get(name) then return end
     Merge({ name = name, deleted = true, at = time() })

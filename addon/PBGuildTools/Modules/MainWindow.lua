@@ -636,7 +636,7 @@ UI.AddTab("events", "Events", 10, function(p)
             line:SetHeight(1)
         end,
         update = function(row, ev)
-            row.title:SetText(string.format("#%d  %s%s", ev.id, ev.kind == "raid" and "|cffb48cff[Raid]|r " or "",
+            row.title:SetText(string.format("#%s  %s%s", ev.id, ev.kind == "raid" and "|cffb48cff[Raid]|r " or "",
                 ev.title or "?"))
             row.cal:SetShown(ev.cal == false and ev.at > time() and ns.Calendar and ns.Calendar.CanAdd() or false)
             local left = ev.at - time()
@@ -656,11 +656,11 @@ end, function(p)
     local pending = ns.PendingEvents and ns.PendingEvents() or {}
     local names = {}
     for _, e in ipairs(pending) do names[#names + 1] = e.title end
-    p.pending:SetText(#names > 0 and ("Sending to Discord: " .. table.concat(names, ", ")) or "")
+    p.pending:SetText("")
     local officer = ns.CanChangeDkp()
     p.new:SetShown(officer)
-    p.empty:SetText(#list > 0 and "" or (officer and "No upcoming events. Make one with New event (or /event create in Discord)."
-        or "No upcoming events. Officers post them here and in Discord."))
+    p.empty:SetText(#list > 0 and "" or (officer and "No upcoming events. Make one with New event."
+        or "No upcoming events. Officers post them here."))
 end)
 
 -- Badge: upcoming events you haven't answered yet.

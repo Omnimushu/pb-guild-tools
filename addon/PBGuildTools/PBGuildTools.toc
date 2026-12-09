@@ -10,7 +10,7 @@
 Core.lua
 Modules\Character.lua
 Modules\Comm.lua
-Modules\DiscordFeed.lua
+Modules\GuildSync.lua
 Modules\Quests.lua
 Modules\Gold.lua
 Modules\Roster.lua

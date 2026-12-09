@@ -54,6 +54,8 @@ To delete everything the bot has stored about you, type `/forgetme` in Discord
 
 ## Something not working?
 
-- Type `/pbgt feed` to see when data from Discord last arrived.
+- Type `/pbgt sync` to see the guild's events, DKP and message of the day your addon has
+  (`/pbgt sync now` asks online guild members again).
 - Type `/pbgt guildsync` to see whether your updates can reach Discord.
+  `/pbgt guildsync resend` sends all your characters' data again.
 - Ask an officer to run `/status` in Discord.

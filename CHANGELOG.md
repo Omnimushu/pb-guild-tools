@@ -7,8 +7,14 @@
   (one every 2.5 seconds while you press keys) instead of from timers, which the
   game silently dropped. Everything is sent once in full after updating.
 - Updates still waiting at logout or `/reload` are kept and sent next time.
-- When the bot's data starts empty (new host, deleted server data), addons send
-  everything again on their own.
+- **The game is now the source of guild data.** Discord can't send anything into
+  the game (it won't relay bot or webhook posts), so events, signups, raid rosters,
+  DKP, the message of the day and the officer rank are made in game and shared
+  between guild members' addons. Members who log in later catch up from whoever is
+  online. Discord shows everything but no longer changes it: sign-up buttons point
+  to the game, and `/event create`, `/dkp award`, `/motd set` and `/kos remove` are gone.
+- New in game: `/pbgt motd set <text>` (officers), `/pbgt officerrank <n>` (Guild
+  Master), `/pbgt sync`, and `/pbgt guildsync resend` to send all your data again.
 - Spec is read from WoW Forever's talent tree (the tree with the most points).
   A spec set by hand still wins.
 - The window and minimap button show the PB Guild Tools logo outside Purple Dawn.
