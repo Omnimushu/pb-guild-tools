@@ -189,6 +189,8 @@ class Feed:
         if channel is None:
             return False            # we haven't seen the game-linked channel yet
         lock = self._locks.setdefault(server_id, asyncio.Lock())
+        log.info("Posting %s to the game in #%s", ", ".join(p.split(";", 1)[0] for p in payloads),
+                 getattr(channel, "name", "?"))
         async with lock:
             for payload in payloads:
                 for line in lines(payload):

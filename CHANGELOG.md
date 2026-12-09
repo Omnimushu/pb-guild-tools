@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.0.1
+
+- **Fix: updates now reach Discord.** The game only lets addons post to the Guild
+  Discord channel straight from a key press, so updates are now sent as you play
+  (one every 2.5 seconds while you press keys) instead of from timers, which the
+  game silently dropped. Everything is sent once in full after updating.
+- Updates still waiting at logout or `/reload` are kept and sent next time.
+- When the bot's data starts empty (new host, deleted server data), addons send
+  everything again on their own.
+- Spec is read from WoW Forever's talent tree (the tree with the most points).
+  A spec set by hand still wins.
+- The window and minimap button show the PB Guild Tools logo outside Purple Dawn.
+
 ## 1.0.0 (first public release)
 
 ### Addon

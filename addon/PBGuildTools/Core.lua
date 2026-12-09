@@ -3,7 +3,7 @@ local ADDON_NAME, ns = ...
 
 ns.NAME = "PB Guild Tools"          -- display name; rename the addon here (and the folder/TOC)
 ns.SLASH = { "/pbgt" }
-ns.VERSION = "1.0.0"
+ns.VERSION = "1.0.1"
 ns.SCHEMA = 1                  -- bump when the saved data layout changes
 
 local PREFIX = "|cff33ccff" .. ns.NAME .. "|r: "

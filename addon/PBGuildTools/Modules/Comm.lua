@@ -137,6 +137,28 @@ end
 
 function ns.GuildChatQueueSize() return #queue end
 
+-- Lines still waiting at logout or /reload are saved and go out next time.
+-- (The lines carry their character's name, so another character can send them.)
+ns.OnReady(function()
+    local saved = type(ns.db.sendQueue) == "table" and ns.db.sendQueue or {}
+    for _, item in ipairs(queue) do saved[#saved + 1] = item end
+    while #saved > MAX_QUEUE do table.remove(saved, 1) end
+    queue = saved
+    ns.db.sendQueue = queue
+    -- A new install has nothing that was lost (see below).
+    if ns.db.resentAfterKeyFix == nil and next(ns.db.chars or {}) == nil then
+        ns.db.resentAfterKeyFix = true
+    end
+end)
+
+-- Before 1.0.1 every update sent from a timer was dropped by the game, but
+-- marked as sent. Send everything once so the bot gets what it missed.
+ns.On("PLAYER_ENTERING_WORLD", function()
+    if ns.db.resentAfterKeyFix or not IsInGuild() then return end
+    ns.db.resentAfterKeyFix = true
+    C_Timer.After(15, ns.ResendAll)
+end)
+
 -- An invisible frame that sees every key press and passes it on to the game
 -- untouched (propagating), so key presses can carry our lines out.
 -- SetPropagateKeyboardInput can't be called in combat: the frame only takes

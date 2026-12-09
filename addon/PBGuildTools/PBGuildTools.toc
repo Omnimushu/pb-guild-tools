@@ -2,7 +2,7 @@
 ## Title: PB Guild Tools
 ## Notes: Guild tools that sync with your Discord server. /pbgt for commands.
 ## Author: PB Guild Tools Team
-## Version: 1.0.0
+## Version: 1.0.1
 ## SavedVariables: PBGuildToolsDB
 ## SavedVariablesPerCharacter: PBGuildToolsCharDB
 ## IconTexture: Interface\AddOns\PBGuildTools\Media\logo64

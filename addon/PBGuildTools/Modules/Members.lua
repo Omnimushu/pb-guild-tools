@@ -57,6 +57,82 @@ local function FromSpecialization()
     if type(name) == "string" and name ~= "" then return name end
 end
 
+-- The newer talent system (Forever): one tree per class holding all three
+-- classic trees. Group its talents into the three trees, by sub-tree if the
+-- game labels them, else by position (left / middle / right, the classic
+-- tab order), and count the points in each.
+-- Returns { {points=, minX=, maxX=, nodes=}, ... } left to right, or nil.
+local function TraitGroups()
+    if not (C_ClassTalents and C_ClassTalents.GetActiveConfigID and C_Traits and C_Traits.GetConfigInfo
+            and C_Traits.GetTreeNodes and C_Traits.GetNodeInfo) then return nil end
+    local cfg = C_ClassTalents.GetActiveConfigID()
+    local info = cfg and C_Traits.GetConfigInfo(cfg)
+    local tree = info and info.treeIDs and info.treeIDs[1]
+    if not tree then return nil end
+    local nodes, subs, nSubs = {}, {}, 0
+    for _, nodeID in ipairs(C_Traits.GetTreeNodes(tree) or {}) do
+        local n = C_Traits.GetNodeInfo(cfg, nodeID)
+        if type(n) == "table" and n.ID and n.ID ~= 0 then
+            local node = { x = tonumber(n.posX) or 0, sub = n.subTreeID,
+                           rank = tonumber(n.activeRank) or tonumber(n.ranksPurchased) or 0 }
+            nodes[#nodes + 1] = node
+            if node.sub and node.sub ~= 0 and not subs[node.sub] then subs[node.sub] = true nSubs = nSubs + 1 end
+        end
+    end
+    if #nodes == 0 then return nil end
+
+    local groups = {}
+    local function add(key, node)
+        local g = groups[key]
+        if not g then
+            g = { points = 0, minX = node.x, maxX = node.x, nodes = 0 }
+            groups[key] = g
+        end
+        g.points = g.points + node.rank
+        g.nodes = g.nodes + 1
+        g.minX, g.maxX = math.min(g.minX, node.x), math.max(g.maxX, node.x)
+    end
+    if nSubs == 3 then
+        for _, node in ipairs(nodes) do if node.sub and node.sub ~= 0 then add(node.sub, node) end end
+    else
+        -- Three columns: split at the two widest gaps between talent positions.
+        local xs, seen = {}, {}
+        for _, node in ipairs(nodes) do
+            if not seen[node.x] then seen[node.x] = true xs[#xs + 1] = node.x end
+        end
+        table.sort(xs)
+        if #xs < 3 then return nil end
+        local gaps = {}
+        for i = 2, #xs do gaps[#gaps + 1] = { at = (xs[i - 1] + xs[i]) / 2, size = xs[i] - xs[i - 1] } end
+        table.sort(gaps, function(a, b) return a.size > b.size end)
+        local cut1, cut2 = math.min(gaps[1].at, gaps[2].at), math.max(gaps[1].at, gaps[2].at)
+        for _, node in ipairs(nodes) do
+            add(node.x < cut1 and 1 or node.x < cut2 and 2 or 3, node)
+        end
+    end
+    local list = {}
+    for _, g in pairs(groups) do list[#list + 1] = g end
+    if #list ~= 3 then return nil end
+    table.sort(list, function(a, b) return a.minX < b.minX end)
+    return list
+end
+
+local function FromTraits()
+    local groups = TraitGroups()
+    if not groups then return nil end
+    local _, classToken = UnitClass("player")
+    local names = Members.CLASS_SPECS and Members.CLASS_SPECS[classToken]
+    if not names then return nil end
+    local best, total, points = 1, 0, {}
+    for i, g in ipairs(groups) do
+        points[i] = g.points
+        total = total + g.points
+        if g.points > groups[best].points then best = i end
+    end
+    if total == 0 then return nil end
+    return names[best], table.concat(points, "/")
+end
+
 -- Some clients answer with the class ("Paladin") where a spec should be:
 -- that's no spec at all.
 local function RealSpec(name)
@@ -69,6 +145,8 @@ end
 -- Read from the game, or nil, nil.
 function Members.AutoSpec()
     local ok, spec, talents = pcall(FromTalents)
+    if ok and RealSpec(spec) then return spec, talents end
+    ok, spec, talents = pcall(FromTraits)
     if ok and RealSpec(spec) then return spec, talents end
     ok, spec = pcall(FromSpecialization)
     if ok and RealSpec(spec) then return spec, nil end
@@ -586,14 +664,18 @@ local function SpecDebug()
             end
         end
     end
-    for _, t in ipairs({ "C_SpecializationInfo", "C_Talent", "C_ClassTalents" }) do
-        if type(_G[t]) == "table" then
-            local names = {}
-            for k in pairs(_G[t]) do names[#names + 1] = k end
-            table.sort(names)
-            out[#out + 1] = t .. ": " .. table.concat(names, " ")
+    local okg, groups = pcall(TraitGroups)
+    if not okg then
+        out[#out + 1] = "Talent groups: error " .. tostring(groups)
+    elseif not groups then
+        out[#out + 1] = "Talent groups: couldn't split the tree into three"
+    else
+        for i, g in ipairs(groups) do
+            out[#out + 1] = string.format("Talent group %d: %d points, %d talents, x %s-%s",
+                i, g.points, g.nodes, tostring(g.minX), tostring(g.maxX))
         end
     end
+    out[#out + 1] = "Talent tree read as: " .. show(pcall(FromTraits))
     return out
 end
 
