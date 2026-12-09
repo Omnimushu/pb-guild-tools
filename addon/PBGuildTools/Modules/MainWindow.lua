@@ -12,7 +12,7 @@ local HEADER = 74                       -- logo + guild name
 local FOOTER = 26                       -- status line
 local W = FW - SIDEBAR - 16             -- width of a section's panel (tabs lay out against this)
 UI.CW = W
-local LOGO = "Interface\\AddOns\\PBGuildTools\\Media\\logo256"
+local LOGO = 256                       -- ns.Logo size: the guild's logo, or the robot
 local WHITE = "Interface\\Buttons\\WHITE8X8"
 UI.ACCENT = { 0.62, 0.48, 0.92 }        -- violet, used for borders and the selected section
 
@@ -360,7 +360,9 @@ local function GameWindow(name)
     f:SetMovable(true)
     f:EnableMouse(true)
     f:RegisterForDrag("LeftButton")
-    if f.SetPortraitToAsset then pcall(f.SetPortraitToAsset, f, LOGO) end
+    if f.SetPortraitToAsset then
+        ns.WatchLogo(LOGO, function(path) pcall(f.SetPortraitToAsset, f, path) end)
+    end
     if UISpecialFrames then table.insert(UISpecialFrames, name) end
     f:Hide()
     return f
@@ -527,7 +529,7 @@ function OwnChrome()
     head:SetPoint("TOPRIGHT", -4, -4)
     head:SetHeight(HEADER - 4)
     local logo = frame:CreateTexture(nil, "ARTWORK")
-    logo:SetTexture(LOGO)
+    ns.WatchLogo(LOGO, function(path) logo:SetTexture(path) end)
     logo:SetSize(58, 58)
     logo:SetPoint("TOPLEFT", 12, -8)
     frame.logo = logo

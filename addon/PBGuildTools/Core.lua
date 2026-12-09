@@ -199,6 +199,39 @@ function ns.On(event, fn)
     return true
 end
 
+---------------------------------------------------------------------------
+-- Logo. Addons can't download pictures, so a guild's own logo has to ship in
+-- Media/ (two files: <name>64.tga and <name>256.tga) and be listed here.
+-- Everyone else (other guilds, no guild) gets the PB Guild Tools robot.
+---------------------------------------------------------------------------
+local MEDIA = "Interface\\AddOns\\PBGuildTools\\Media\\"
+local GUILD_LOGOS = {
+    ["Purple Dawn"] = "purpledawn",
+}
+local logoWatchers = {}
+local lastLogo
+
+function ns.Logo(size)
+    local g = IsInGuild() and GetGuildInfo("player") or nil
+    return MEDIA .. (GUILD_LOGOS[g or ""] or "logo") .. (size or 64)
+end
+
+-- Calls fn(path) now, and again whenever the logo changes (joining or leaving a guild).
+function ns.WatchLogo(size, fn)
+    table.insert(logoWatchers, { size = size, fn = fn })
+    fn(ns.Logo(size))
+end
+
+local function RefreshLogos()
+    local now = ns.Logo(64)
+    if now == lastLogo then return end
+    lastLogo = now
+    for _, w in ipairs(logoWatchers) do pcall(w.fn, ns.Logo(w.size)) end
+end
+for _, e in ipairs({ "PLAYER_ENTERING_WORLD", "PLAYER_GUILD_UPDATE", "GUILD_ROSTER_UPDATE" }) do
+    ns.On(e, RefreshLogos)
+end
+
 function ns.UnknownEvents()
     local list = {}
     for e in pairs(unknownEvents) do list[#list + 1] = e end

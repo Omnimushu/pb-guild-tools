@@ -18,6 +18,8 @@
 - **Kill on Sight:** shared list, bounties, alerts, a skull over KoS players'
   heads (needs enemy nameplates: V) and a skull raid marker when you target them.
 - DKP window with raid-wide awards; recruitment reminders; minimap button.
+- The window and minimap button show the PB Guild Tools robot, or Purple Dawn's own
+  logo for Purple Dawn members.
 
 ### Discord bot
 - Live link to the game through the Guild Discord channel: no desktop app needed.

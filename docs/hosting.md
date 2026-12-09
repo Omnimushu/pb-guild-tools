@@ -7,7 +7,9 @@ Docker image and keeps a folder between restarts will do.
 ## 1. Create the Discord application (once)
 
 1. Go to <https://discord.com/developers/applications> → **New Application**, name it
-   "PB Guild Tools", and upload an icon on **General Information**.
+   "PB Guild Tools", and on **General Information** upload
+   [images/bot-avatar.png](images/bot-avatar.png) as the **App Icon**. That's the
+   bot's default picture everywhere; each guild can show its own with `/brand`.
 2. **Bot** page:
    - Under **Privileged Gateway Intents**, turn on **Message Content Intent** (reads
      `LFG <quest>` messages, `[Item Name]` links and the game's data lines) and

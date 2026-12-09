@@ -62,7 +62,7 @@ local function Create()
     bg:SetSize(20, 20)
     bg:SetPoint("TOPLEFT", 7, -5)
     local icon = b:CreateTexture(nil, "ARTWORK")
-    icon:SetTexture("Interface\\AddOns\\PBGuildTools\\Media\\logo64")    -- the guild logo
+    ns.WatchLogo(64, function(path) icon:SetTexture(path) end)       -- guild logo, or the robot
     icon:SetSize(21, 21)
     icon:SetPoint("TOPLEFT", 6, -5)
     local border = b:CreateTexture(nil, "OVERLAY")
