@@ -207,7 +207,7 @@ local function HideTagged(_, event, msg)
     local ok, hit = pcall(string.find, msg, ns.TAG, 1, true)
     if ok and hit == 1 then return true end
 end
-for _, ev in ipairs({ "CHAT_MSG_COMMUNITIES_CHANNEL", "CHAT_MSG_GUILD", "CHAT_MSG_CHANNEL",
+for _, ev in ipairs({ "CHAT_MSG_GUILD_DISCORD", "CHAT_MSG_COMMUNITIES_CHANNEL", "CHAT_MSG_GUILD", "CHAT_MSG_CHANNEL",
                       "CHAT_MSG_SYSTEM" }) do
     ns.On(ev, function(_, a1) Note("event " .. ev, a1) end)
 end
@@ -270,7 +270,8 @@ local addFilter = ChatFrame_AddMessageEventFilter
     or (ChatFrameUtil and ChatFrameUtil.AddMessageEventFilter)
 ns.hidingLines = false
 if addFilter then
-    for _, ev in ipairs({ "CHAT_MSG_GUILD", "CHAT_MSG_COMMUNITIES_CHANNEL" }) do
+    -- Forever shows the Guild Discord channel with CHAT_MSG_GUILD_DISCORD (seen 2026-12-09).
+    for _, ev in ipairs({ "CHAT_MSG_GUILD_DISCORD", "CHAT_MSG_GUILD", "CHAT_MSG_COMMUNITIES_CHANNEL" }) do
         if pcall(addFilter, ev, HideTagged) then ns.hidingLines = true end
     end
 end

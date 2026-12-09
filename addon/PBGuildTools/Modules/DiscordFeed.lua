@@ -203,9 +203,19 @@ function Feed.OnLine(text)
     end
 end
 
-ns.On("CHAT_MSG_COMMUNITIES_CHANNEL", function(_, text)
+-- Forever delivers the Guild Discord channel as CHAT_MSG_GUILD_DISCORD (seen
+-- 2026-12-09); other clients use CHAT_MSG_COMMUNITIES_CHANNEL. If a client
+-- fires both for one line, the second is skipped.
+local lastText, lastAt = nil, 0
+local function OnChat(_, text)
+    if issecretvalue and issecretvalue(text) then return end
+    if type(text) ~= "string" then return end
+    if text == lastText and GetTime() - lastAt < 1 then return end
+    lastText, lastAt = text, GetTime()
     Feed.OnLine(text)
-end)
+end
+ns.On("CHAT_MSG_GUILD_DISCORD", OnChat)
+ns.On("CHAT_MSG_COMMUNITIES_CHANNEL", OnChat)
 
 ---------------------------------------------------------------------------
 -- Catch up at login
