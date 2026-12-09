@@ -31,7 +31,9 @@ def get_settings() -> Settings:
     load_dotenv()
     token = os.environ.get("DISCORD_TOKEN", "")
     if not token:
-        raise SystemExit("DISCORD_TOKEN is not set. Put it in bot/.env (see .env.example).")
+        raise SystemExit("DISCORD_TOKEN is not set. On a host such as Railway, add it as a "
+                         "variable on this service; on your own PC, put it in bot/.env "
+                         "(see .env.example).")
     return Settings(
         discord_token=token,
         database=os.environ.get("DATABASE_PATH", os.path.join(HERE, "guildlink.db")),
