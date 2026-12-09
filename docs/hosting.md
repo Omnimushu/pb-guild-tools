@@ -37,8 +37,9 @@ Copy the **Generated URL**. That's the link guilds use to add the bot.
 
 1. Put this repository on GitHub (private is fine).
 2. On Railway: **New Project → Deploy from GitHub repo**, and pick the repository.
-3. In the service's **Settings**, set **Root Directory** to `bot`. Railway finds the
-   `Dockerfile` there and builds it.
+3. Leave **Root Directory** empty. Railway reads `railway.json` and builds the
+   `Dockerfile` at the top of the repository. In the service's **Settings**, pick a
+   **Region**.
 4. **Variables**: add `DISCORD_TOKEN` with the token from step 1. (`DATABASE_PATH` is
    already set to `/data/pbguildtools.db` by the Dockerfile.)
 5. **Add a Volume** to the service, mounted at `/data`. **Without it the database is
