@@ -104,47 +104,25 @@ local function CanSend()
 end
 
 ---------------------------------------------------------------------------
--- Send queue. Lines wait here while the channel isn't available yet (just
--- after login, before the game has loaded the guild's channels).
+-- Send queue.
+--
+-- The game only lets addons post to the Guild Discord channel straight from
+-- a key press or click; a line sent from a timer or an event is silently
+-- dropped (verified on Forever 2026-12-09). So updates wait here and go out
+-- one at a time as the player plays: each key press lets the next line out,
+-- at most one every GCHAT_INTERVAL seconds.
 ---------------------------------------------------------------------------
-local queue, ticking, retrying = {}, false, false
-local Start
-local RETRY_EVERY = 10
+local queue = {}
+local lastSent = 0
 
--- While lines are waiting and the channel isn't there, check again now and then.
-local function RetryLater()
-    if retrying then return end
-    retrying = true
-    C_Timer.After(RETRY_EVERY, function()
-        retrying = false
-        if #queue > 0 and not ticking then Start() end
-    end)
-end
-
-local function Tick()
-    if not CanSend() then
-        ticking = false                  -- keep the queue and try again shortly
-        RetryLater()
-        return
-    end
+-- Call only from a key press, click or slash command.
+local function SendNext()
+    if #queue == 0 or GetTime() - lastSent < GCHAT_INTERVAL or not CanSend() then return end
     local item = table.remove(queue, 1)
-    if not item then
-        ticking = false
-        return
-    end
+    lastSent = GetTime()
     SendToDiscord(ns.TAG .. item.msg)
-    C_Timer.After(GCHAT_INTERVAL, Tick)
 end
-
-function Start()
-    if ticking or #queue == 0 then return end
-    if not CanSend() then
-        if IsInGuild() then RetryLater() end
-        return
-    end
-    ticking = true
-    C_Timer.After(0.5, Tick)
-end
+ns.SendQueuedLine = SendNext
 
 local function Queue(msg, key)
     if not IsInGuild() then return end
@@ -155,18 +133,36 @@ local function Queue(msg, key)
     end
     if #queue >= MAX_QUEUE then table.remove(queue, 1) end
     queue[#queue + 1] = { key = key, msg = msg }
-    Start()
 end
 
 function ns.GuildChatQueueSize() return #queue end
 
+-- An invisible frame that sees every key press and passes it on to the game
+-- untouched (propagating), so key presses can carry our lines out.
+-- SetPropagateKeyboardInput can't be called in combat: the frame only takes
+-- keyboard input once propagation is on, so it never swallows a key.
+local keys = CreateFrame("Frame", nil, UIParent)
+local listening = false
+local function ListenToKeys()
+    if listening then return true end
+    if not (keys.SetPropagateKeyboardInput and keys.EnableKeyboard) then return true end
+    if InCombatLockdown and InCombatLockdown() then return false end
+    if not pcall(keys.SetPropagateKeyboardInput, keys, true) then return false end
+    -- Blocked calls don't always raise an error: check before taking keys.
+    if keys.GetPropagateKeyboardInput and not keys:GetPropagateKeyboardInput() then return false end
+    keys:EnableKeyboard(true)
+    keys:SetScript("OnKeyDown", function() SendNext() end)
+    listening = true
+    return true
+end
+if not ListenToKeys() then
+    ns.On("PLAYER_REGEN_ENABLED", ListenToKeys)   -- loaded in combat: try again after it
+end
+
 -- Look for the channel again when the game loads or changes the guild's channels.
 for _, ev in ipairs({ "CLUB_STREAMS_LOADED", "CLUB_STREAM_ADDED", "CLUB_STREAM_REMOVED",
                       "CLUB_STREAM_UPDATED", "PLAYER_GUILD_UPDATE", "INITIAL_CLUBS_LOADED" }) do
-    ns.On(ev, function()
-        discordStream = nil
-        C_Timer.After(1, Start)
-    end)
+    ns.On(ev, function() discordStream = nil end)
 end
 
 -- Hide our lines in chat (everyone with the addon), including the ones other
@@ -298,10 +294,9 @@ ns.Command("guildsync", "on | off | test - live updates to Discord through the G
         local ok, err = pcall(C_Club.SendMessage, ds.club, ds.stream, text)
         ns.Print(ok and ("test line sent to " .. ds.name .. ". It should show in Discord, then vanish.")
             or ("the game refused: " .. tostring(err)))
-        Start()                                       -- and send anything that was waiting
         return
     end
-    Start()
+    SendNext()
     ns.Print("live updates through", ds and ("the " .. ds.name .. " channel:") or "Guild Discord (not found):",
         ns.db.settings.discordStream and "on" or "off", "| through guild chat:",
         ns.db.settings.guildChat and "on" or "off", "| waiting to send:", #queue)
