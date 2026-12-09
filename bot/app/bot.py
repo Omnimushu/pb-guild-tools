@@ -379,6 +379,21 @@ class PBGuildToolsBot(discord.Client):
             pass   # DMs closed; not important
 
 
+def split_lines(lines: list[str], limit: int) -> list[str]:
+    """Join lines into messages of at most limit characters, breaking only between lines."""
+    chunks, cur = [], ""
+    for line in lines:
+        line = line if len(line) <= limit else line[:limit - 1] + "…"
+        if cur and len(cur) + 1 + len(line) > limit:
+            chunks.append(cur)
+            cur = line.lstrip("\n")
+        else:
+            cur = f"{cur}\n{line}" if cur else line
+    if cur or not chunks:
+        chunks.append(cur or "—")
+    return chunks
+
+
 def not_linked_text() -> str:
     return ("I don't have any quests for you yet. Link your character first:\n"
             "1. Type `/link` here to get a code\n"
@@ -570,9 +585,16 @@ def register_commands(bot: PBGuildToolsBot) -> None:
                 current = r["name"]
                 lines.append(f"\n**{current}**")
             label = lfg.quest_label(r["title"], r["quest_level"], r["zone"], r["quest_id"])
+            if not r["title"]:      # only the ID so far: the details come with the next update
+                lines.append(f"• [{label}](<{lfg.quest_url(r['quest_id'])}>) — *details on the way*")
+                continue
             lines.append(f"• [{label}](<{lfg.quest_url(r['quest_id'])}>) — "
                          f"{lfg.progress_text(r['progress'], r['complete'])}")
-        await interaction.response.send_message("\n".join(lines)[:1990], ephemeral=True)
+        # Discord allows 2000 characters a message: split between lines, never inside one.
+        chunks = split_lines(lines, 1990)
+        await interaction.response.send_message(chunks[0], ephemeral=True)
+        for chunk in chunks[1:]:
+            await interaction.followup.send(chunk, ephemeral=True)
 
     @tree.command(name="lfgsetup", description="Choose where LFG posts go and how long they stay open")
     @app_commands.describe(channel="Channel for LFG posts", hours="Hours before a post closes (default 2)")

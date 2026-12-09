@@ -340,3 +340,14 @@ class KosTests(Base):
         r = self.send("KOSKILL", DRAKEO, n="Grim Shadow")
         self.assertIn("claims", r.events[0].reason)
         self.assertFalse([e for e in r.events if e.kind == "kos_bounty"])
+
+
+class SplitLinesTests(unittest.TestCase):
+    def test_never_breaks_inside_a_line(self):
+        from app.bot import split_lines
+        lines = [f"• [Quest number {i} (lvl 40, Stranglethorn Vale)](<https://www.wowhead.com/quest={i}>) — 0/1"
+                 for i in range(60)]
+        chunks = split_lines(lines, 1990)
+        self.assertGreater(len(chunks), 1)
+        self.assertTrue(all(len(c) <= 1990 for c in chunks))
+        self.assertEqual("\n".join(chunks).split("\n"), lines)
