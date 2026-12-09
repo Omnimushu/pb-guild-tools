@@ -6,6 +6,7 @@
 ## SavedVariables: PBGuildToolsDB
 ## SavedVariablesPerCharacter: PBGuildToolsCharDB
 ## IconTexture: Interface\AddOns\PBGuildTools\Media\logo64
+## X-Curse-Project-ID: 1864385
 
 Core.lua
 Modules\Character.lua
