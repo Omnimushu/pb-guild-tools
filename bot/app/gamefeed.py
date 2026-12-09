@@ -163,6 +163,7 @@ def snapshot(db, server_id: int, member_name=lambda _uid: None) -> list[str]:
 
 
 # --- posting -----------------------------------------------------------------------------
+NOT_AUTHORIZED = 20062   # "This action requires an application to be authorized by the user"
 class Feed:
     def __init__(self, bot: "PBGuildToolsBot"):
         self.bot = bot
@@ -170,6 +171,9 @@ class Feed:
         self._locks: dict[int, asyncio.Lock] = {}
         self._last_snapshot: dict[int, float] = {}
         self._snapshot_due: set[int] = set()
+        self._use_webhook: set[int] = set()
+        self._blocked_until: dict[int, float] = {}
+        self._hooks: dict[int, object] = {}
 
     def _member_name(self, server_id: int):
         guild = self.bot.get_guild(server_id)
@@ -188,19 +192,61 @@ class Feed:
         channel = self.channel(server_id)
         if channel is None:
             return False            # we haven't seen the game-linked channel yet
+        if time.monotonic() < self._blocked_until.get(server_id, 0):
+            return False            # Discord refuses both ways right now; tried recently
         lock = self._locks.setdefault(server_id, asyncio.Lock())
         log.info("Posting %s to the game in #%s", ", ".join(p.split(";", 1)[0] for p in payloads),
                  getattr(channel, "name", "?"))
         async with lock:
             for payload in payloads:
                 for line in lines(payload):
-                    try:
-                        msg = await channel.send(line, allowed_mentions=NO_PINGS)
-                    except discord.HTTPException as e:
-                        log.warning("Couldn't post game data in %s: %s", channel, e)
+                    msg = await self._send(server_id, channel, line)
+                    if msg is None:
                         return False
                     asyncio.get_running_loop().create_task(self._delete_later(msg))
         return True
+
+    async def _send(self, server_id: int, channel, line: str):
+        """One line, as the bot, or through a webhook where Discord only lets
+        accounts linked to the game post as themselves (error 20062)."""
+        if server_id not in self._use_webhook:
+            try:
+                return await channel.send(line, allowed_mentions=NO_PINGS)
+            except discord.HTTPException as e:
+                if getattr(e, "code", None) != NOT_AUTHORIZED:
+                    log.warning("Couldn't post game data in %s: %s", channel, e)
+                    return None
+                log.info("Discord won't let the bot post in #%s (it's linked to the game); "
+                         "trying a webhook", getattr(channel, "name", "?"))
+                self._use_webhook.add(server_id)
+        hook = await self._webhook(channel)
+        if hook is not None:
+            try:
+                return await hook.send(line, username=self.bot.user.display_name if self.bot.user else "PB Guild Tools",
+                                       allowed_mentions=NO_PINGS, wait=True)
+            except discord.HTTPException as e:
+                log.warning("The webhook can't post in #%s either: %s. Data from Discord can't reach "
+                            "the game through this channel; trying again in an hour.",
+                            getattr(channel, "name", "?"), e)
+        self._blocked_until[server_id] = time.monotonic() + 3600
+        self._use_webhook.discard(server_id)
+        return None
+
+    async def _webhook(self, channel):
+        if channel.id in self._hooks:
+            return self._hooks[channel.id]
+        hook = None
+        try:
+            for h in await channel.webhooks():
+                if h.user and self.bot.user and h.user.id == self.bot.user.id and h.token:
+                    hook = h
+                    break
+            if hook is None:
+                hook = await channel.create_webhook(name="PB Guild Tools")
+        except discord.HTTPException as e:
+            log.warning("No webhook in #%s (%s): give the bot Manage Webhooks.", getattr(channel, "name", "?"), e)
+        self._hooks[channel.id] = hook
+        return hook
 
     @staticmethod
     async def _delete_later(msg: discord.Message) -> None:

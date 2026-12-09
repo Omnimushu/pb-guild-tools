@@ -107,7 +107,7 @@ class PBGuildToolsBot(discord.Client):
     async def handle_guild_chat(self, message: discord.Message) -> bool:
         """'[GL1]...' lines Blizzard copied from guild chat: ingest, then delete.
         Returns True when the message was one of ours."""
-        if message.author.id == self.user.id:
+        if message.author.id == self.user.id or (message.webhook_id and message.author.bot):
             return (message.content or "").startswith(guildchat.TAG)   # our own data lines for the game
         if guildchat.from_game(message.application_id, message.author.bot):
             self.db.run("INSERT OR REPLACE INTO game_channels VALUES (?,?,?)",
