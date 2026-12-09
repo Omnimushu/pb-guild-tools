@@ -11,7 +11,10 @@ Keep all the permissions it asks for; it uses them to:
 - **Read and send messages, embed links, read history:** events, LFG posts, replies.
 - **Manage messages:** delete the hidden data lines once it has read them, and
   replace `[Item Name]` messages with linked versions in your trade channel.
-- **Manage webhooks:** repost those trade messages under the author's name.
+- **Manage webhooks:** repost those trade messages under the author's name, and send
+  data to the game: Discord doesn't let bots post in the channel linked to the game,
+  so the bot uses a webhook there. If the channel has its own permissions, allow
+  **Manage Webhooks** for the bot there too.
 - **Manage roles:** give linked players the member and officer roles.
 - **Change nickname:** for `/brand`.
 
