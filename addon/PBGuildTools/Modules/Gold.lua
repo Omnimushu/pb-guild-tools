@@ -128,7 +128,11 @@ if hooksecurefunc and C_MerchantFrame and C_MerchantFrame.RepairAllItems then
 end
 
 ns.On("PLAYER_ENTERING_WORLD", function()
-    lastMoney = GetMoney()
+    -- 0 while loading on Forever: wait for a real reading, or the first change
+    -- would be booked as earning the whole balance.
+    local money = GetMoney()
+    lastMoney = (money and money > 0) and money or nil
+    C_Timer.After(5, function() if not lastMoney then lastMoney = GetMoney() end end)
     Prune(Ledger())
     C_Timer.After(8, SendToday)       -- today's totals (and current money) after login
 end)

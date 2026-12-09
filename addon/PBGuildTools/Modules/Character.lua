@@ -2,7 +2,9 @@
 -- Discord's /whois and /alts can show it.
 local _, ns = ...
 
-local function Snapshot()
+-- Forever reports 0 gold while logging in and out, so 0 only counts when it
+-- comes from an actual money change (PLAYER_MONEY).
+local function Snapshot(event)
     local key = ns.CharKey()
     local c = ns.db.chars[key] or {}
     ns.db.chars[key] = c
@@ -21,7 +23,8 @@ local function Snapshot()
     c.guildRank = guildRank
     c.guildRankIndex = guildRankIndex
     c.zone = GetRealZoneText()
-    c.money = GetMoney()
+    local money = GetMoney()
+    if event == "PLAYER_MONEY" or (money and money > 0) or c.money == nil then c.money = money end
     c.lastSeen = time()
 end
 ns.SnapshotCharacter = Snapshot
@@ -43,7 +46,11 @@ ns.On("PLAYER_ENTERING_WORLD", function()
 end)
 ns.On("PLAYER_LEVEL_UP", function() C_Timer.After(1, SendCharacter) end)
 ns.OnResendAll(SendCharacter)
-ns.On("PLAYER_GUILD_UPDATE", Snapshot)
+-- Guild info arrives a moment after joining a guild: look again shortly after.
+ns.On("PLAYER_GUILD_UPDATE", function(event)
+    Snapshot(event)
+    C_Timer.After(3, Snapshot)
+end)
 ns.On("ZONE_CHANGED_NEW_AREA", Snapshot)
 ns.On("PLAYER_MONEY", Snapshot)
 ns.On("PLAYER_LOGOUT", Snapshot)

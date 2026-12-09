@@ -15,6 +15,11 @@
   to the game, and `/event create`, `/dkp award`, `/motd set` and `/kos remove` are gone.
 - New in game: `/pbgt motd set <text>` (officers), `/pbgt officerrank <n>` (Guild
   Master), `/pbgt sync`, and `/pbgt guildsync resend` to send all your data again.
+- Fix: Characters kept showing 0 gold for alts. WoW Forever reports 0 gold while
+  logging in and out, which overwrote the real amount; gold income no longer counts
+  the whole balance after login either.
+- Fix: alts invited to the guild now show their professions in Members and
+  Professions straight away, without logging them in first.
 - Spec is read from WoW Forever's talent tree (the tree with the most points).
   A spec set by hand still wins.
 - The window and minimap button show the PB Guild Tools logo outside Purple Dawn.

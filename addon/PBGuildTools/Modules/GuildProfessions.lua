@@ -33,11 +33,25 @@ local function Store()
     return ns.db.profs[g]
 end
 
--- My characters (this WoW account) in this guild: { [name] = charData }
+-- Names in the guild roster right now.
+local function RosterNames()
+    local names = {}
+    local total = GetNumGuildMembers and ns.Try(GetNumGuildMembers) or 0
+    for i = 1, total do
+        local full = ns.Try(GetGuildRosterInfo, i)
+        if full then names[ns.NormalizeName(full)] = true end
+    end
+    return names
+end
+
+-- My characters (this WoW account) in this guild: { [name] = charData }. An alt
+-- that joined since it last logged in still has no guild saved, so the roster counts too.
 local function MyGuildChars()
-    local g, out = Guild(), {}
+    local g, out, roster = Guild(), {}, RosterNames()
     for _, c in pairs(ns.db.chars or {}) do
-        if type(c) == "table" and c.name and (c.guild == g or c.name == ns.PlayerName()) then out[c.name] = c end
+        if type(c) == "table" and c.name and (c.guild == g or c.name == ns.PlayerName() or roster[c.name]) then
+            out[c.name] = c
+        end
     end
     return out
 end
@@ -206,6 +220,26 @@ ns.On("PLAYER_ENTERING_WORLD", function()
         SendMine()
     end)
 end)
+-- Joined a guild (or an alt was invited): share again once the roster has loaded.
+local wasInGuild
+ns.On("PLAYER_GUILD_UPDATE", function()
+    local now = IsInGuild() and true or false
+    if now and wasInGuild == false then C_Timer.After(10, SendMine) end
+    wasInGuild = now
+end)
+ns.On("GUILD_ROSTER_UPDATE", function()
+    -- an alt of mine showing up in the roster: put it in the list (and tell the guild)
+    local s = Store()
+    if not s or Profs.rosterQueued or not ns.db.settings.shareProfessions then return end
+    for name, c in pairs(MyGuildChars()) do
+        if c.professions and c.professions ~= "" and not s[name] then
+            Profs.rosterQueued = true
+            C_Timer.After(5, function() Profs.rosterQueued = false SendMine() RefreshSoon() end)
+            return
+        end
+    end
+end)
+
 ns.On("SKILL_LINES_CHANGED", function()
     if Profs.skillQueued then return end
     Profs.skillQueued = true
