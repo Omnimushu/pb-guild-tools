@@ -189,11 +189,42 @@ end
 
 -- Hide our lines in chat (everyone with the addon), including the ones other
 -- members send.
-local function HideTagged(_, _, msg)
+-- /pbgt chatdebug: what the filter and the chat events actually see.
+local chatSeen = {}
+local function Describe(v)
+    if issecretvalue and issecretvalue(v) then return "secret" end
+    if type(v) ~= "string" then return type(v) end
+    local ok, s = pcall(string.sub, v, 1, 12)
+    return ok and ("\"" .. s:gsub("|", "/") .. "\"") or "unreadable"
+end
+local function Note(where, msg)
+    chatSeen[where] = { n = (chatSeen[where] and chatSeen[where].n or 0) + 1, last = Describe(msg) }
+end
+
+local function HideTagged(_, event, msg)
+    Note("filter " .. tostring(event), msg)
     if issecretvalue and issecretvalue(msg) then return false end   -- can't be read: leave it
     local ok, hit = pcall(string.find, msg, ns.TAG, 1, true)
     if ok and hit == 1 then return true end
 end
+for _, ev in ipairs({ "CHAT_MSG_COMMUNITIES_CHANNEL", "CHAT_MSG_GUILD", "CHAT_MSG_CHANNEL",
+                      "CHAT_MSG_SYSTEM", "CLUB_MESSAGE_ADDED" }) do
+    ns.On(ev, function(_, a1) Note("event " .. ev, a1) end)
+end
+ns.Command("chatdebug", "- which chat events and filters the Guild Discord lines arrive through", function()
+    ns.Print("filter attached:", ns.hidingLines and "yes" or "no",
+        "| via", ChatFrame_AddMessageEventFilter and "ChatFrame_AddMessageEventFilter"
+            or (ChatFrameUtil and ChatFrameUtil.AddMessageEventFilter and "ChatFrameUtil") or "nothing",
+        "| secret values:", issecretvalue and "yes" or "no")
+    local keys = {}
+    for k in pairs(chatSeen) do keys[#keys + 1] = k end
+    table.sort(keys)
+    if #keys == 0 then ns.Print("nothing seen yet: send a line (/pbgt guildsync test), then try again.") end
+    for _, k in ipairs(keys) do
+        print(string.format("   %s: %d, last %s", k, chatSeen[k].n, chatSeen[k].last))
+    end
+end)
+
 -- Newer clients moved ChatFrame_AddMessageEventFilter into ChatFrameUtil.
 local addFilter = ChatFrame_AddMessageEventFilter
     or (ChatFrameUtil and ChatFrameUtil.AddMessageEventFilter)
