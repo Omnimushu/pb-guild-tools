@@ -2,7 +2,7 @@
 
 ## 1.0.2
 
-- **New name: PD Guild Tools** (Purple Dawn Guild Tools). Commands are now `/pdgt`,
+- **Renamed to PD Guild Tools** (Purple Dawn Guild Tools). Commands are now `/pdgt`,
   and the addon folder is `PDGuildTools`. If the old PB Guild Tools is still
   installed, the new one takes over its saved data, switches the old one off and
   asks you to `/reload`. Then delete the old `PBGuildTools` folder.
