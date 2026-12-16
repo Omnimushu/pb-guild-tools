@@ -1,10 +1,10 @@
 -- DKP tab of the main window: officers add or remove DKP for guild members, one at a time or
--- the whole raid/party at once. Opened with /pbgt dkp, the minimap button, or
--- "PB Guild Tools: DKP" when right-clicking someone in the guild roster or a raid.
+-- the whole raid/party at once. Opened with /pdgt dkp, the minimap button, or
+-- "PD Guild Tools: DKP" when right-clicking someone in the guild roster or a raid.
 --
 -- DKP  a=<amount, negative to remove>, r=<reason>, b=<batch id>,
 --      d="Name~Name~..." (split into parts for big raids)
--- Only officer ranks (/pbgt officerrank) may change DKP. Each change is a
+-- Only officer ranks (/pdgt officerrank) may change DKP. Each change is a
 -- ledger entry shared with the guild's addons (GuildSync.lua); balances are
 -- the sum of the ledger. It's also sent to the bot so Discord shows it.
 local _, ns = ...
@@ -247,13 +247,13 @@ local function Confirm(sign)
         sign > 0 and "to" or "from", who)
     local data = { amount = sign * amount, reason = reason, names = names }
     if StaticPopup_Show then
-        StaticPopup_Show("PBGUILDTOOLS_DKP_CONFIRM", text, nil, data)
+        StaticPopup_Show("PDGUILDTOOLS_DKP_CONFIRM", text, nil, data)
     else
         Window.Send(data.amount, data.reason, data.names)
     end
 end
 
-StaticPopupDialogs["PBGUILDTOOLS_DKP_CONFIRM"] = {
+StaticPopupDialogs["PDGUILDTOOLS_DKP_CONFIRM"] = {
     text = "%s",
     button1 = YES or "Yes",
     button2 = NO or "No",
@@ -348,7 +348,7 @@ local function Create(f)
     end
 
     -- scroll bar (mouse wheel always works)
-    local ok2, scroll = pcall(CreateFrame, "ScrollFrame", "PBGuildToolsDkpScroll", f, "FauxScrollFrameTemplate")
+    local ok2, scroll = pcall(CreateFrame, "ScrollFrame", "PDGuildToolsDkpScroll", f, "FauxScrollFrameTemplate")
     if ok2 and scroll then
         scroll:SetPoint("TOPLEFT", f.rows[1], "TOPLEFT", 0, 0)
         scroll:SetPoint("BOTTOMRIGHT", f.rows[ROWS], "BOTTOMRIGHT", 0, 0)
@@ -418,7 +418,7 @@ ns.UI.AddTab("dkp", "DKP", 35, Create, function()
     if C_GuildInfo and C_GuildInfo.GuildRoster then ns.Try(C_GuildInfo.GuildRoster)
     elseif GuildRoster then ns.Try(GuildRoster) end
     Window.Refresh()
-end, "PBGuildToolsDkpFrame")
+end, "PDGuildToolsDkpFrame")
 
 function Window.Open(name)
     if name then
@@ -461,7 +461,7 @@ end
 ns.OnReady(function() ns.Try(AddMenuEntries) end)
 
 ---------------------------------------------------------------------------
--- /pbgt dkp
+-- /pdgt dkp
 ---------------------------------------------------------------------------
 ns.Command("dkp", "- DKP window | list | <name> | group <amount> [reason]", function(arg)
     arg = arg or ""
@@ -472,7 +472,7 @@ ns.Command("dkp", "- DKP window | list | <name> | group <amount> [reason]", func
     elseif sub == "list" then
         ns.PrintDkp("")
     elseif sub == "group" or sub == "raid" then
-        -- for macros: /pbgt dkp raid 10 Onyxia
+        -- for macros: /pdgt dkp raid 10 Onyxia
         local amount, reason = rest:match("^(%-?%d+)%s*(.-)$")
         if not amount then
             ns.Print("usage: " .. ns.SLASH[1] .. " dkp raid <amount> [reason]  (negative to remove)")

@@ -29,7 +29,7 @@ SEARCH_URL = "https://www.wowhead.com/forever/search/suggestions-template"
 TOOLTIP_URL = "https://nether.wowhead.com/tooltip/{kind}/{id}"
 ICON_URL = "https://wow.zamimg.com/images/wow/icons/large/{icon}.jpg"
 PAGE_URL = "https://www.wowhead.com/forever/{kind}={id}"
-USER_AGENT = "PBGuildToolsBot/0.1 (Discord guild bot)"
+USER_AGENT = "PDGuildToolsBot/0.1 (Discord guild bot)"
 
 TYPE_KINDS = {3: "item", 5: "quest", 6: "spell"}
 TOOLTIP_TTL = 7 * 24 * 3600

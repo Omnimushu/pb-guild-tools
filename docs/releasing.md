@@ -15,7 +15,7 @@ same zip. See `.github/workflows/release-addon.yml`.
 
 ## Each release
 
-1. Set the new version in `addon/PBGuildTools/PBGuildTools.toc` (`## Version:`) and
+1. Set the new version in `addon/PDGuildTools/PDGuildTools.toc` (`## Version:`) and
    `Core.lua` (`ns.VERSION`).
 2. Add a `## <version>` section at the top of `CHANGELOG.md`. It becomes the release notes.
 3. Commit and push, then tag:

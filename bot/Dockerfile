@@ -1,4 +1,4 @@
-# PB Guild Tools Discord bot. Build from the bot/ folder
+# PD Guild Tools Discord bot. Build from the bot/ folder
 # (on Railway: Settings -> Root Directory = bot).
 FROM python:3.12-slim
 

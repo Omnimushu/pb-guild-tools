@@ -1,9 +1,13 @@
 # Changelog
 
-## 1.0.2 (not released yet)
+## 1.0.2
 
+- **New name: PD Guild Tools** (Purple Dawn Guild Tools). Commands are now `/pdgt`,
+  and the addon folder is `PDGuildTools`. If the old PB Guild Tools is still
+  installed, the new one takes over its saved data, switches the old one off and
+  asks you to `/reload`. Then delete the old `PBGuildTools` folder.
 - **Blacklist:** a guild-wide list of players you don't want to group with or invite
-  again. Right-click a player (or `/pbgt blacklist add <name> - <reason>`) to add them.
+  again. Right-click a player (or `/pdgt blacklist add <name> - <reason>`) to add them.
   You're warned when a blacklisted player joins your group, invites you to one, or is
   invited to or joins the guild, and their tooltip shows the reason. Whoever added
   someone, or an officer, can remove them.

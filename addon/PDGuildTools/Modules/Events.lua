@@ -6,7 +6,7 @@
 -- Every change is also sent to the bot so Discord can show it:
 -- SU  e=<event id>, st=yes|maybe|no, r=role (keyed per event, so changing your
 --     mind before it's sent only sends the last answer)
--- The role you picked is kept in PBGuildToolsDB.signups[id] = { st, at, role }.
+-- The role you picked is kept in PDGuildToolsDB.signups[id] = { st, at, role }.
 local _, ns = ...
 
 local WORDS = {
@@ -94,7 +94,7 @@ ns.Command("signup", "<id> yes|maybe|no - answer a guild event", function(arg)
     ns.Signup(ev, st)
 end)
 
--- Answer an event (used by /pbgt signup, the Events tab and Raids). role:
+-- Answer an event (used by /pdgt signup, the Events tab and Raids). role:
 -- tank|healer|dps for raids (nil keeps the one you had).
 function ns.Signup(ev, st, role)
     ns.db.signups = ns.db.signups or {}

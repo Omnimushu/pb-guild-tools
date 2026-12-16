@@ -1,8 +1,8 @@
-# PB Guild Tools: Privacy Policy
+# PD Guild Tools: Privacy Policy
 
 _Last updated: 9 December 2026_
 
-PB Guild Tools is a World of Warcraft addon and a Discord bot, run by
+PD Guild Tools is a World of Warcraft addon and a Discord bot, run by
 Omnimushu ("we"). This policy explains what the bot stores about you and why.
 
 ## What we collect

@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING
 import discord
 
 if TYPE_CHECKING:
-    from .bot import PBGuildToolsBot
+    from .bot import PDGuildToolsBot
     from .db import Database
 
 log = logging.getLogger("guildlink.roles")
@@ -84,7 +84,7 @@ def _can_manage(guild: discord.Guild, role: discord.Role) -> bool:
     return bool(me and me.guild_permissions.manage_roles and role < me.top_role and not role.managed)
 
 
-async def sync_guild(bot: "PBGuildToolsBot", guild: discord.Guild, only: set[int] | None = None) -> list[str]:
+async def sync_guild(bot: "PDGuildToolsBot", guild: discord.Guild, only: set[int] | None = None) -> list[str]:
     """Adds/removes the roles; returns audit lines describing what changed."""
     from .commands_officer import audit
     db = bot.db
@@ -119,9 +119,9 @@ async def sync_guild(bot: "PBGuildToolsBot", guild: discord.Guild, only: set[int
         remove = [r for r in usable if r not in want and r in m.roles]
         try:
             if add:
-                await m.add_roles(*add, reason="PB Guild Tools: in the guild")
+                await m.add_roles(*add, reason="PD Guild Tools: in the guild")
             if remove:
-                await m.remove_roles(*remove, reason="PB Guild Tools: not in the guild / rank changed")
+                await m.remove_roles(*remove, reason="PD Guild Tools: not in the guild / rank changed")
         except discord.HTTPException as e:
             log.warning("Role change for %s failed: %s", m, e)
             continue

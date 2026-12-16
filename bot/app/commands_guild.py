@@ -11,7 +11,7 @@ from . import fmt, reports
 from .lfg import class_name
 
 if TYPE_CHECKING:
-    from .bot import PBGuildToolsBot
+    from .bot import PDGuildToolsBot
 
 
 def is_officer(interaction: discord.Interaction) -> bool:
@@ -19,7 +19,7 @@ def is_officer(interaction: discord.Interaction) -> bool:
     return bool(perms and perms.manage_guild)
 
 
-def register(bot: "PBGuildToolsBot") -> None:
+def register(bot: "PDGuildToolsBot") -> None:
     tree, db = bot.tree, bot.db
 
     # --- /gold ---------------------------------------------------------------------
@@ -120,7 +120,7 @@ def register(bot: "PBGuildToolsBot") -> None:
         rows = reports.roster_by_rank(db, interaction.guild_id)
         if not rows:
             await interaction.response.send_message(
-                "No roster yet. It arrives when an officer with PB Guild Tools is online.", ephemeral=True)
+                "No roster yet. It arrives when an officer with PD Guild Tools is online.", ephemeral=True)
             return
         lines, current = [f"**{len(rows)} members**"], None
         for r in rows:
@@ -172,7 +172,7 @@ def register(bot: "PBGuildToolsBot") -> None:
         if not lines:
             await interaction.response.send_message(
                 f"Nobody's shared **{query}** yet. Crafters need to open their profession window once "
-                "with PB Guild Tools installed.", ephemeral=True)
+                "with PD Guild Tools installed.", ephemeral=True)
             return
         await interaction.response.send_message("\n".join(lines)[:1990], ephemeral=True,
                                                 allowed_mentions=discord.AllowedMentions.none())

@@ -143,7 +143,7 @@ async def _webhook_for(bot, channel) -> discord.Webhook | None:
                 hook = h
                 break
         if hook is None:
-            hook = await channel.create_webhook(name="PB Guild Tools item links")
+            hook = await channel.create_webhook(name="PD Guild Tools item links")
     except discord.HTTPException as e:
         log.warning("No webhook in #%s (%s): give the bot Manage Webhooks to repost item links. "
                     "Replying with cards instead.", getattr(channel, "name", "?"), e)

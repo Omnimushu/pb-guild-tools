@@ -42,7 +42,7 @@ end
 
 local function Build()
     local UI = ns.UI
-    local f = UI.Window("PBGuildToolsEventForm", 380, 330, "New guild event")
+    local f = UI.Window("PDGuildToolsEventForm", 380, 330, "New guild event")
     local y = -36
     local function Row(label)
         local l = UI.Label(f, label, "GameFontNormalSmall")

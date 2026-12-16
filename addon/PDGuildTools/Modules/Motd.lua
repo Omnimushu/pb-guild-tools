@@ -1,9 +1,9 @@
--- MOTD: a message of the day officers set with /pbgt motd set <text>.
+-- MOTD: a message of the day officers set with /pdgt motd set <text>.
 --
 -- Shared with the guild's addons (GuildSync.lua) and sent to the bot, which
 -- posts it in Discord. ns.Incoming("motd") = { text, at, by }. A new one is shown
--- once (at login or when it arrives); /pbgt motd shows it any time, and officers
--- who can edit the in-game guild MOTD can copy it there with /pbgt motd apply.
+-- once (at login or when it arrives); /pdgt motd shows it any time, and officers
+-- who can edit the in-game guild MOTD can copy it there with /pdgt motd apply.
 local _, ns = ...
 
 local function Motd()

@@ -15,7 +15,7 @@ from . import fmt, reports
 from .ingest import Event
 
 if TYPE_CHECKING:
-    from .bot import PBGuildToolsBot
+    from .bot import PDGuildToolsBot
 
 log = logging.getLogger("guildlink.officer")
 NO_PINGS = discord.AllowedMentions.none()
@@ -43,7 +43,7 @@ def balance(db, server_id: int, targets: list[str]) -> int:
 
 
 # --- announcements -------------------------------------------------------------------
-async def announce(bot: "PBGuildToolsBot", server_id: int, text: str) -> None:
+async def announce(bot: "PDGuildToolsBot", server_id: int, text: str) -> None:
     channel_id = bot.db.server(server_id)["announce_channel_id"]
     channel = bot.get_channel(channel_id) if channel_id else None
     if channel is None:
@@ -54,7 +54,7 @@ async def announce(bot: "PBGuildToolsBot", server_id: int, text: str) -> None:
         log.warning("Couldn't announce in %s: %s", channel_id, e)
 
 
-async def audit(bot: "PBGuildToolsBot", server_id: int, text: str) -> None:
+async def audit(bot: "PDGuildToolsBot", server_id: int, text: str) -> None:
     """Admin-only log channel: DKP, loot, KoS and role changes, with who did it."""
     channel_id = bot.db.server(server_id)["audit_channel_id"]
     channel = bot.get_channel(channel_id) if channel_id else None
@@ -93,7 +93,7 @@ def announcement_for(db, ev: Event) -> str | None:
     return None
 
 
-async def post_event(bot: "PBGuildToolsBot", ev: Event) -> None:
+async def post_event(bot: "PDGuildToolsBot", ev: Event) -> None:
     """Level-ups go to the announce channel; DKP, loot and KoS to the audit channel."""
     text = announcement_for(bot.db, ev)
     if not text:
@@ -104,7 +104,7 @@ async def post_event(bot: "PBGuildToolsBot", ev: Event) -> None:
         await audit(bot, ev.server_id, text)
 
 
-def register(bot: "PBGuildToolsBot") -> None:
+def register(bot: "PDGuildToolsBot") -> None:
     db, tree = bot.db, bot.tree
 
     async def character_autocomplete(interaction: discord.Interaction, current: str):
@@ -134,7 +134,7 @@ def register(bot: "PBGuildToolsBot") -> None:
         rows = reports.dkp_standings(db, interaction.guild_id, 50)
         if not rows:
             await interaction.response.send_message(
-                "No DKP yet. Officers award it in game: `/pbgt dkp`.", ephemeral=True)
+                "No DKP yet. Officers award it in game: `/pdgt dkp`.", ephemeral=True)
             return
         lines = [f"{i}. {reports.target_name(db, interaction.guild_id, r['target'])} — {r['dkp']}"
                  for i, r in enumerate(rows, 1)]
@@ -152,7 +152,7 @@ def register(bot: "PBGuildToolsBot") -> None:
                     (interaction.guild_id, count))
         if not rows:
             await interaction.response.send_message(
-                "No loot awarded yet. Officers award it in game with `/pbgt award <name> <cost> [item]`.",
+                "No loot awarded yet. Officers award it in game with `/pdgt award <name> <cost> [item]`.",
                 ephemeral=True)
             return
         now = int(time.time())
@@ -204,7 +204,7 @@ def register(bot: "PBGuildToolsBot") -> None:
         s = db.server(interaction.guild_id)
         if not s["motd"]:
             await interaction.response.send_message(
-                "No message of the day. Officers set it in game: `/pbgt motd set <text>`.", ephemeral=True)
+                "No message of the day. Officers set it in game: `/pdgt motd set <text>`.", ephemeral=True)
             return
         await interaction.response.send_message(
             f"📢 {s['motd']}\n-# set by {s['motd_by'] or '?'} <t:{s['motd_at'] or 0}:R>", ephemeral=True)
@@ -262,7 +262,7 @@ def register(bot: "PBGuildToolsBot") -> None:
         from . import roles
         m_role, o_role = roles.find_roles(db, interaction.guild)
         await interaction.response.send_message(
-            f"**PB Guild Tools settings**\n"
+            f"**PD Guild Tools settings**\n"
             f"Announcements (level-ups, events, MOTD): {ch(s['announce_channel_id'])}\n"
             f"Audit log (DKP, loot, KoS, roles): {ch(s['audit_channel_id'])}\n"
             f"Member role: {m_role.mention if m_role else 'none found (make a role called Guild Member)'}\n"

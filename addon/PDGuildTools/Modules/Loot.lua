@@ -2,10 +2,10 @@
 --
 -- LOOT  w=<winner name>, c=<DKP cost>, i=<item id>, n=<item name>
 --       Only officer ranks may award (0 up to the rank the Guild Master sets
---       with /pbgt officerrank, default 0-1). Each award is a DKP ledger entry
+--       with /pdgt officerrank, default 0-1). Each award is a DKP ledger entry
 --       shared with the guild (GuildSync.lua) and sent to the bot for Discord.
 -- DKP standings: ns.Incoming("dkp") = { { name, dkp }, ... }.
--- Awards are also kept in PBGuildToolsDB.loot (last 100) for /pbgt loot.
+-- Awards are also kept in PDGuildToolsDB.loot (last 100) for /pdgt loot.
 local _, ns = ...
 
 local KEEP = 100
@@ -87,7 +87,7 @@ local function MyNames()
     return mine
 end
 
--- "/pbgt dkp" opens the window (DkpWindow.lua); "/pbgt dkp list|<name>" prints.
+-- "/pdgt dkp" opens the window (DkpWindow.lua); "/pdgt dkp list|<name>" prints.
 function ns.PrintDkp(arg)
     local list = ns.Incoming("dkp")
     if type(list) ~= "table" or #list == 0 then

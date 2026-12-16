@@ -25,11 +25,11 @@ def text(db, guild: discord.Guild) -> str:
         "**Guild Member** role and can see the rest of the server.\n"
         "\n"
         "### 🔗 Link your account\n"
-        "**Easiest:** install the **PB Guild Tools** addon (ask an officer) and log in. If your guild chat "
+        "**Easiest:** install the **PD Guild Tools** addon (ask an officer) and log in. If your guild chat "
         "already shows up here under your Discord name, that's it: your character links itself, and so do "
         "your alts on the same WoW account. If not, connect Discord to your Battle.net account first "
         "(Battle.net app → Settings → Connections → Discord).\n"
-        "**Or with a code:** press **Get my link code** below, then in game type `/pbgt link` and paste "
+        "**Or with a code:** press **Get my link code** below, then in game type `/pdgt link` and paste "
         "the code.\n"
         "Leave the guild and the roles go away; officers in game get the **Officer** role.\n"
         "\n"
@@ -43,15 +43,15 @@ def text(db, guild: discord.Guild) -> str:
         "\n"
         "### 📊 Your DKP\n"
         "Type `/dkp show` to see your points. Everything else (events, DKP, KoS list) is in game: type "
-        "`/pbgt` or click the guild logo on your minimap.\n"
+        "`/pdgt` or click the guild logo on your minimap.\n"
         "\n"
         "-# Questions? Ask an officer in game or here."
     )
 
 
 def link_code_text(code: str) -> str:
-    return (f"Your code: **`{code}`**\n\nIn game, type `/pbgt link` and paste it into the box "
-            f"(or type `/pbgt link {code}`). It works for 24 hours.\n"
+    return (f"Your code: **`{code}`**\n\nIn game, type `/pdgt link` and paste it into the box "
+            f"(or type `/pdgt link {code}`). It works for 24 hours.\n"
             "You only need to do this once: your alts on the same WoW account link automatically.")
 
 

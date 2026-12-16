@@ -22,7 +22,7 @@ MAX_OTHERS = 8
 NO_PINGS = discord.AllowedMentions.none()
 
 
-class PBGuildToolsBot(discord.Client):
+class PDGuildToolsBot(discord.Client):
     def __init__(self, db: Database):
         intents = discord.Intents.default()
         intents.message_content = True   # read "LFG <quest>" messages
@@ -374,8 +374,8 @@ def split_lines(lines: list[str], limit: int) -> list[str]:
 def not_linked_text() -> str:
     return ("I don't have any quests for you yet. Link your character first:\n"
             "1. Type `/link` here to get a code\n"
-            "2. In game, type `/pbgt link` and paste the code\n"
-            "Your quests appear the next time you log in with PB Guild Tools.")
+            "2. In game, type `/pdgt link` and paste the code\n"
+            "Your quests appear the next time you log in with PD Guild Tools.")
 
 
 # =====================================================================================
@@ -417,7 +417,7 @@ class ForgetView(discord.ui.View):
 class LfgView(discord.ui.View):
     """Join/Close buttons. Persistent: found by message id after restarts."""
 
-    def __init__(self, bot: PBGuildToolsBot):
+    def __init__(self, bot: PDGuildToolsBot):
         super().__init__(timeout=None)
         self.bot = bot
 
@@ -462,7 +462,7 @@ class LfgView(discord.ui.View):
 class PickQuestView(discord.ui.View):
     """Dropdown when "LFG <text>" matches several quests."""
 
-    def __init__(self, bot: PBGuildToolsBot, user_id: int, rows: list):
+    def __init__(self, bot: PDGuildToolsBot, user_id: int, rows: list):
         super().__init__(timeout=120)
         self.bot, self.user_id = bot, user_id
         self.rows = {lfg.choice_value(r): r for r in rows}
@@ -484,7 +484,7 @@ class PickQuestView(discord.ui.View):
 # =====================================================================================
 # Slash commands
 # =====================================================================================
-def register_commands(bot: PBGuildToolsBot) -> None:
+def register_commands(bot: PDGuildToolsBot) -> None:
     from . import commands_guild
     commands_guild.register(bot)       # /gold /alts /whois /roster /activity /crafter /find
     commands_events.register(bot)      # /event
@@ -549,7 +549,7 @@ def register_commands(bot: PBGuildToolsBot) -> None:
         msg = await bot.create_post(interaction.guild, interaction.channel, interaction.user, row, note)
         await interaction.followup.send(f"Posted: {msg.jump_url}" if msg else "Couldn't post.", ephemeral=True)
 
-    @tree.command(name="myquests", description="Show the quests PB Guild Tools knows for your characters")
+    @tree.command(name="myquests", description="Show the quests PD Guild Tools knows for your characters")
     @app_commands.guild_only()
     async def myquests(interaction: discord.Interaction):
         rows = db.user_quests(interaction.guild_id, interaction.user.id)
@@ -585,16 +585,16 @@ def register_commands(bot: PBGuildToolsBot) -> None:
             f"LFG posts go to {channel.mention} and close after {server['lfg_hours']:g}h. "
             f"Members can type `LFG <quest>` there or use `/lfg`.", ephemeral=True)
 
-    @tree.command(name="invite", description="Get the link to add PB Guild Tools to another Discord server")
+    @tree.command(name="invite", description="Get the link to add PD Guild Tools to another Discord server")
     async def invite_cmd(interaction: discord.Interaction):
         await interaction.response.send_message(
-            "Add PB Guild Tools to your guild's Discord (you need **Manage Server** there):\n"
+            "Add PD Guild Tools to your guild's Discord (you need **Manage Server** there):\n"
             f"<{invite.invite_url(interaction.client.application_id)}>\n"
             "Then follow the officer guide: install the addon, link the guild chat to Discord in game, "
             "and run `/setup`.", ephemeral=True)
 
-    @tree.command(name="forgetme", description="Delete everything PB Guild Tools has stored about you")
-    @app_commands.describe(everywhere="Also in every other server that uses PB Guild Tools (default: just this one)")
+    @tree.command(name="forgetme", description="Delete everything PD Guild Tools has stored about you")
+    @app_commands.describe(everywhere="Also in every other server that uses PD Guild Tools (default: just this one)")
     @app_commands.guild_only()
     async def forgetme(interaction: discord.Interaction, everywhere: bool = False):
         uid = interaction.user.id
@@ -602,7 +602,7 @@ def register_commands(bot: PBGuildToolsBot) -> None:
         where = (f"in **{len(servers)} server(s)**" if everywhere else "in this server")
         view = ForgetView(db, uid, servers)
         await interaction.response.send_message(
-            f"This deletes everything PB Guild Tools has stored about you {where}: your linked characters and "
+            f"This deletes everything PD Guild Tools has stored about you {where}: your linked characters and "
             "their quests, gold, bags, professions and recipes, your event signups and LFG posts, **your DKP "
             "and loot history**, and KoS bounties you posted. Your name is taken off entries you made. "
             "**This can't be undone.**\n\n"
@@ -610,7 +610,7 @@ def register_commands(bot: PBGuildToolsBot) -> None:
             "in its Settings or remove it. You can link again any time with `/link`.",
             view=view, ephemeral=True)
 
-    @tree.command(name="status", description="Is PB Guild Tools receiving live data from the game?")
+    @tree.command(name="status", description="Is PD Guild Tools receiving live data from the game?")
     @app_commands.guild_only()
     async def status(interaction: discord.Interaction):
         sid, now = interaction.guild_id, int(time.time())
@@ -620,7 +620,7 @@ def register_commands(bot: PBGuildToolsBot) -> None:
                       (sid,))
         if not ch:
             text = ("🔴 No game data yet. In game, an officer ticks **Separate Discord chat from Guild chat** in "
-                    "Guild Settings → Discord, and members with PB Guild Tools log in.")
+                    "Guild Settings → Discord, and members with PD Guild Tools log in.")
         else:
             text = (f"🟢 Linked to the game through <#{ch['channel_id']}>. "
                     f"Last update <t:{ch['last_seen']}:R>")

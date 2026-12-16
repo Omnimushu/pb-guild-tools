@@ -15,7 +15,7 @@ from discord import app_commands
 from . import events
 
 if TYPE_CHECKING:
-    from .bot import PBGuildToolsBot
+    from .bot import PDGuildToolsBot
 
 log = logging.getLogger("guildlink.events")
 NO_PINGS = discord.AllowedMentions.none()
@@ -26,7 +26,7 @@ def is_officer(interaction: discord.Interaction) -> bool:
     return bool(perms and perms.manage_guild)
 
 
-def event_embed(bot: "PBGuildToolsBot", ev) -> discord.Embed:
+def event_embed(bot: "PDGuildToolsBot", ev) -> discord.Embed:
     cancelled = ev["status"] != "open"
     raid = events.is_raid(ev)
     title = ("⚔️ " if raid else "") + ev["title"]
@@ -65,7 +65,7 @@ def event_embed(bot: "PBGuildToolsBot", ev) -> discord.Embed:
         if len(value) > 1000:
             value = value[:990].rsplit("\n", 1)[0] + "\n…"
         embed.add_field(name=f"{events.LABELS[status]} ({len(people)})", value=value or "—", inline=True)
-    footer = "Sign up in game: /pbgt → Events"
+    footer = "Sign up in game: /pdgt → Events"
     if ev["created_char"]:
         footer += f" · made in game by {ev['created_char'].rsplit('-', 1)[0]}"
     if ev["on_calendar"]:
@@ -74,7 +74,7 @@ def event_embed(bot: "PBGuildToolsBot", ev) -> discord.Embed:
     return embed
 
 
-async def post_new_event(bot: "PBGuildToolsBot", event_id: int) -> None:
+async def post_new_event(bot: "PDGuildToolsBot", event_id: int) -> None:
     """An event made in game: post it in the events channel (else the announce channel)."""
     ev = events.get(bot.db, event_id)
     if not ev or ev["message_id"]:
@@ -94,10 +94,10 @@ async def post_new_event(bot: "PBGuildToolsBot", event_id: int) -> None:
         from .commands_officer import announce
         word = "raid" if events.is_raid(ev) else "event"
         await announce(bot, ev["server_id"], f"📅 **New {word}: {ev['title']}** — <t:{ev['starts_at']}:F> "
-                                             f"(<t:{ev['starts_at']}:R>). {msg.jump_url} · sign up in game with /pbgt.")
+                                             f"(<t:{ev['starts_at']}:R>). {msg.jump_url} · sign up in game with /pdgt.")
 
 
-async def refresh_event(bot: "PBGuildToolsBot", event_id: int) -> None:
+async def refresh_event(bot: "PDGuildToolsBot", event_id: int) -> None:
     ev = events.get(bot.db, event_id)
     if not ev or not ev["channel_id"] or not ev["message_id"]:
         return
@@ -114,13 +114,13 @@ async def refresh_event(bot: "PBGuildToolsBot", event_id: int) -> None:
 class EventView(discord.ui.View):
     """Buttons on event posts from before 1.0.1. Signups happen in game now."""
 
-    def __init__(self, bot: "PBGuildToolsBot"):
+    def __init__(self, bot: "PDGuildToolsBot"):
         super().__init__(timeout=None)
         self.bot = bot
 
     async def _set(self, interaction: discord.Interaction, status: str):
         await interaction.response.send_message(
-            "Sign up in game: type `/pbgt` and open **Events** (or **Raids**). Discord shows the signups "
+            "Sign up in game: type `/pdgt` and open **Events** (or **Raids**). Discord shows the signups "
             "but can't send them into the game.", ephemeral=True)
 
     @discord.ui.button(label="Sign up", emoji="✅", style=discord.ButtonStyle.success, custom_id="gl:ev:yes")
@@ -136,7 +136,7 @@ class EventView(discord.ui.View):
         await self._set(interaction, "no")
 
 
-def register(bot: "PBGuildToolsBot") -> None:
+def register(bot: "PDGuildToolsBot") -> None:
     db = bot.db
     group = app_commands.Group(name="event", description="Guild events with signups", guild_only=True)
 
@@ -144,7 +144,7 @@ def register(bot: "PBGuildToolsBot") -> None:
     async def list_(interaction: discord.Interaction):
         rows = events.upcoming(db, interaction.guild_id, int(time.time()))
         if not rows:
-            await interaction.response.send_message("No upcoming events. Officers make them in game: /pbgt → Events → New event.",
+            await interaction.response.send_message("No upcoming events. Officers make them in game: /pdgt → Events → New event.",
                                                     ephemeral=True)
             return
         lines = []

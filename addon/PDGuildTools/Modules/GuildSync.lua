@@ -14,7 +14,7 @@
 -- see someone else's answer. Officer checks use the guild roster ("by" must be
 -- an officer; a live message's sender must be "by").
 --
--- Saved in PBGuildToolsDB.feed[guild] = { v, at, events = {[id] = ev}, ledger = {[id] = entry},
+-- Saved in PDGuildToolsDB.feed[guild] = { v, at, events = {[id] = ev}, ledger = {[id] = entry},
 --   dkp = {rows}, motd, lootRank, lootRankAt }.
 local _, ns = ...
 
@@ -541,7 +541,7 @@ ns.On("PLAYER_ENTERING_WORLD", function()
 end)
 
 ---------------------------------------------------------------------------
--- /pbgt sync
+-- /pdgt sync
 ---------------------------------------------------------------------------
 ns.Command("sync", "[now] - guild data shared between addons (now: ask online members again)", function(arg)
     local s = Store()

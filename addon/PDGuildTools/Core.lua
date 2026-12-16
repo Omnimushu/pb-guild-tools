@@ -1,9 +1,9 @@
--- PB Guild Tools core: shared namespace, saved data, events and the /pbgt slash command.
+-- PD Guild Tools core: shared namespace, saved data, events and the /pdgt slash command.
 local ADDON_NAME, ns = ...
 
-ns.NAME = "PB Guild Tools"          -- display name; rename the addon here (and the folder/TOC)
-ns.SLASH = { "/pbgt" }
-ns.VERSION = "1.0.1"
+ns.NAME = "PD Guild Tools"          -- display name; rename the addon here (and the folder/TOC)
+ns.SLASH = { "/pdgt" }
+ns.VERSION = "1.0.2"
 ns.SCHEMA = 1                  -- bump when the saved data layout changes
 
 local PREFIX = "|cff33ccff" .. ns.NAME .. "|r: "
@@ -114,8 +114,8 @@ function ns.IncomingAt()
     return type(t) == "table" and type(t.app) == "table" and tonumber(t.app.seen) or 0
 end
 
--- Random id shared by every character on this WoW account (PBGuildToolsDB is
--- account-wide). Lets the bot link all alts after one /pbgt link.
+-- Random id shared by every character on this WoW account (PDGuildToolsDB is
+-- account-wide). Lets the bot link all alts after one /pdgt link.
 function ns.AccountId()
     if not ns.db.accountId then
         local chars, out = "abcdefghijkmnpqrstuvwxyz23456789", {}
@@ -204,7 +204,7 @@ end
 ---------------------------------------------------------------------------
 -- Send everything again. Normally the addon only sends changes; when the
 -- bot's data was lost (new database, server data deleted) a member types
--- /pbgt guildsync resend and every module sends its full data.
+-- /pdgt guildsync resend and every module sends its full data.
 ---------------------------------------------------------------------------
 local resenders = {}
 function ns.OnResendAll(fn) resenders[#resenders + 1] = fn end
@@ -218,9 +218,9 @@ end
 ---------------------------------------------------------------------------
 -- Logo. Addons can't download pictures, so a guild's own logo has to ship in
 -- Media/ (two files: <name>64.tga and <name>256.tga) and be listed here.
--- Everyone else (other guilds, no guild) gets the PB Guild Tools robot.
+-- Everyone else (other guilds, no guild) gets the PD Guild Tools robot.
 ---------------------------------------------------------------------------
-local MEDIA = "Interface\\AddOns\\PBGuildTools\\Media\\"
+local MEDIA = "Interface\\AddOns\\PDGuildTools\\Media\\"
 local GUILD_LOGOS = {
     ["Purple Dawn"] = "purpledawn",
 }
@@ -270,27 +270,58 @@ frame:RegisterEvent("ADDON_LOADED")
 local loadedHandlers = {}
 function ns.OnReady(fn) table.insert(loadedHandlers, fn) end
 
+-- Before 1.0.2 the addon was "PB Guild Tools" (folder PBGuildTools). If that one is
+-- still installed it loads first (OptionalDeps): take over its saved data once,
+-- then switch it off so the two don't run side by side.
+local OLD_NAME = "PBGuildTools"
+local function DeepCopy(t)
+    if type(t) ~= "table" then return t end
+    local out = {}
+    for k, v in pairs(t) do out[k] = DeepCopy(v) end
+    return out
+end
+local function TakeOverOldAddon()
+    local loaded = (C_AddOns and C_AddOns.IsAddOnLoaded or IsAddOnLoaded)
+    if not (loaded and ns.Try(loaded, OLD_NAME)) then return end
+    local copied = false
+    if type(PDGuildToolsDB) ~= "table" and type(_G.PBGuildToolsDB) == "table" then
+        PDGuildToolsDB = DeepCopy(_G.PBGuildToolsDB)
+        copied = true
+    end
+    if type(PDGuildToolsCharDB) ~= "table" and type(_G.PBGuildToolsCharDB) == "table" then
+        PDGuildToolsCharDB = DeepCopy(_G.PBGuildToolsCharDB)
+    end
+    local disable = (C_AddOns and C_AddOns.DisableAddOn) or DisableAddOn
+    ns.Try(disable, OLD_NAME)
+    C_Timer.After(6, function()
+        ns.Print((copied and "your PB Guild Tools data has moved over. " or "")
+            .. "The old PB Guild Tools is now switched off: type |cffffd100/reload|r to finish. "
+            .. "You can delete its folder (Interface\\AddOns\\PBGuildTools) afterwards.")
+    end)
+end
+
 frame:HookScript("OnEvent", function(_, event, name)
     if event ~= "ADDON_LOADED" or name ~= ADDON_NAME then return end
-    PBGuildToolsDB = PBGuildToolsDB or {}
-    PBGuildToolsCharDB = PBGuildToolsCharDB or {}
-    ApplyDefaults(PBGuildToolsDB, ACCOUNT_DEFAULTS)
-    ApplyDefaults(PBGuildToolsCharDB, CHAR_DEFAULTS)
-    ns.db = PBGuildToolsDB
+    TakeOverOldAddon()
+    PDGuildToolsDB = PDGuildToolsDB or {}
+    PDGuildToolsCharDB = PDGuildToolsCharDB or {}
+    ApplyDefaults(PDGuildToolsDB, ACCOUNT_DEFAULTS)
+    ApplyDefaults(PDGuildToolsCharDB, CHAR_DEFAULTS)
+    ns.db = PDGuildToolsDB
     -- 0.1.0 test builds turned guild-chat sending on by default; turn it off once.
-    if not PBGuildToolsDB.guildChatDefaultOff then
-        PBGuildToolsDB.guildChatDefaultOff = true
-        PBGuildToolsDB.settings.guildChat = false
+    if not PDGuildToolsDB.guildChatDefaultOff then
+        PDGuildToolsDB.guildChatDefaultOff = true
+        PDGuildToolsDB.settings.guildChat = false
     end
     -- Settings of the old desktop app (gone in 1.0).
     for _, old in ipairs({ "relay", "forceApp", "pixelEnabled", "liveTarget" }) do
-        PBGuildToolsDB.settings[old] = nil
+        PDGuildToolsDB.settings[old] = nil
     end
-    ns.cdb = PBGuildToolsCharDB
+    ns.cdb = PDGuildToolsCharDB
     -- v0.1.0 saved Forever characters as "First-Surname"; drop that entry.
     local first, second = UnitFullName("player")
     if ns.IsForever and first and second then
-        PBGuildToolsDB.chars[first .. "-" .. second] = nil
+        PDGuildToolsDB.chars[first .. "-" .. second] = nil
     end
     for _, fn in ipairs(loadedHandlers) do
         local ok, err = pcall(fn)
@@ -331,9 +362,9 @@ local function ShowHelp(arg)
 end
 
 for i, cmd in ipairs(ns.SLASH) do
-    _G["SLASH_PBGUILDTOOLS" .. i] = cmd
+    _G["SLASH_PDGUILDTOOLS" .. i] = cmd
 end
-SlashCmdList.PBGUILDTOOLS = function(msg)
+SlashCmdList.PDGUILDTOOLS = function(msg)
     local name, rest = (msg or ""):match("^%s*(%S*)%s*(.-)%s*$")
     name = (name or ""):lower()
     local c = commands[name]

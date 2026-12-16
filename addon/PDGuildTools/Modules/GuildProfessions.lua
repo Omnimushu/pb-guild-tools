@@ -6,7 +6,7 @@
 --   REQ                                           just logged in: send yours
 --   Q   <id> <text>                               who knows a recipe matching text?
 --   A   <id> <character> <profession> <recipes ~-joined>   answer (from the sender's account)
--- Skills are saved in PBGuildToolsDB.profs[guild][character] = { skills, at }.
+-- Skills are saved in PDGuildToolsDB.profs[guild][character] = { skills, at }.
 local _, ns = ...
 
 local PREFIX = "GLPro"

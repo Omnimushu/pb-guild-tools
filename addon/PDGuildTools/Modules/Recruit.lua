@@ -11,7 +11,7 @@
 --   MSG <at> <by> <part> <total> <chunk>   the message (split; addon messages are short)
 --   POST <zone> <at> <by>                  someone posted in that zone's General
 --   REQ                                    just logged in: please send the message and recent posts
--- Saved in PBGuildToolsDB.recruit[guild] = { text, by, at, posts = { [zone] = { at, by } }, mine }.
+-- Saved in PDGuildToolsDB.recruit[guild] = { text, by, at, posts = { [zone] = { at, by } }, mine }.
 local _, ns = ...
 
 local PREFIX = "GLRec"
@@ -187,7 +187,7 @@ local prompt
 local function Prompt()
     if prompt then return prompt end
     local UI = ns.UI
-    prompt = UI.Window("PBGuildToolsRecruitPrompt", 360, 122, "Recruitment")
+    prompt = UI.Window("PDGuildToolsRecruitPrompt", 360, 122, "Recruitment")
     prompt:ClearAllPoints()
     prompt:SetPoint("TOP", UIParent, "TOP", 0, -140)
     prompt.line = UI.Label(prompt, "", "GameFontHighlight")
@@ -267,7 +267,7 @@ end
 function Recruit.ShowWindow()
     if not win then
         local UI = ns.UI
-        win = UI.Window("PBGuildToolsRecruit", 420, 300, "Recruitment message")
+        win = UI.Window("PDGuildToolsRecruit", 420, 300, "Recruitment message")
         win:SetFrameStrata("DIALOG")
         win.who = UI.Label(win, "", "GameFontDisableSmall")
         win.who:SetPoint("TOPLEFT", 18, -30)
@@ -393,7 +393,7 @@ end)
 ns.On("PLAYER_REGEN_DISABLED", function() if prompt and prompt:IsShown() then prompt:Hide() end end)
 
 ---------------------------------------------------------------------------
--- /pbgt recruit
+-- /pdgt recruit
 ---------------------------------------------------------------------------
 ns.Command("recruit", "[on|off|post|set <text>|clear] - the guild's recruitment message for /1 General",
 function(arg)

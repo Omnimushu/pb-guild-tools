@@ -7,7 +7,7 @@
 --   IT   <character> <at> <quality> <source loot|craft|quest> <zone> <item link>
 --   REQ  <id> <since>     just logged in: send me items newer than <since>
 --   ANS  <id>             I'm answering <id> (the others stand down)
--- Saved in PBGuildToolsDB.gloot[guild] = { {c, at, q, src, z, link}, ... } (newest last).
+-- Saved in PDGuildToolsDB.gloot[guild] = { {c, at, q, src, z, link}, ... } (newest last).
 local _, ns = ...
 
 local PREFIX = "GLLoot"

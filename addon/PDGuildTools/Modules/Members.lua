@@ -5,7 +5,7 @@
 -- hidden guild addon channel (prefix GLMem):
 --   ME  <version> <spec> <talents "31/20/0"> <level>   my info (login, talent change, level up)
 --   REQ                                               just logged in: please send yours
--- Saved in PBGuildToolsDB.members[guild][name] = { spec, talents, ver, at }, so
+-- Saved in PDGuildToolsDB.members[guild][name] = { spec, talents, ver, at }, so
 -- members show their last known spec while offline.
 local _, ns = ...
 
@@ -518,7 +518,7 @@ ns.UI.AddTab("members", "Members", 30, function(p)
             row.name:SetPoint("LEFT", 4, 0)
             row.name:SetWidth(150)
             row.addon = row:CreateTexture(nil, "ARTWORK")
-            row.addon:SetTexture("Interface\\AddOns\\PBGuildTools\\Media\\logo64")
+            row.addon:SetTexture("Interface\\AddOns\\PDGuildTools\\Media\\logo64")
             row.addon:SetSize(11, 11)
             row.addon:SetPoint("LEFT", 152, 0)
             row.level = UI.Label(row, "", "GameFontHighlightSmall")
@@ -694,7 +694,7 @@ ns.Command("spec", "- your spec as the guild sees it; spec <name> to set it by h
         local spec, talents = Members.MySpec()
         local auto = Members.AutoSpec()
         ns.Print(spec and ("spec: " .. spec .. (talents and (" (" .. talents .. ")") or "")
-                .. (ns.cdb.spec and " - set by hand (/pbgt spec auto to use your talents)" or " - from your talents"))
+                .. (ns.cdb.spec and " - set by hand (/pdgt spec auto to use your talents)" or " - from your talents"))
             or ("can't read your talents" .. (auto and "" or " on this client")
-                .. ". Set it with /pbgt spec <name>, or Set my spec in Members."))
+                .. ". Set it with /pdgt spec <name>, or Set my spec in Members."))
     end)

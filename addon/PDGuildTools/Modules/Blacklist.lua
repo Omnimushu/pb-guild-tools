@@ -12,7 +12,7 @@
 --   DEL    n by at                removed
 --   REQ    h                      just logged in: digest of what I have
 --   ENTRY  n r by at a [x=1]      answer to REQ (x=1: removed)
--- Saved in PBGuildToolsDB.blacklist[guild][key] = { name, reason, by, at, auto, deleted }.
+-- Saved in PDGuildToolsDB.blacklist[guild][key] = { name, reason, by, at, auto, deleted }.
 -- Removed entries are kept (deleted = true) for KEEP_REMOVED so catch-up answers
 -- from members who missed the removal don't bring them back.
 local _, ns = ...
@@ -357,7 +357,7 @@ end
 ---------------------------------------------------------------------------
 -- Guild hoppers (officers' addons): left within HOPPER_DAYS of joining
 ---------------------------------------------------------------------------
--- PBGuildToolsDB.blJoined[guild] = { [name] = time joined (0 = before we started watching) }
+-- PDGuildToolsDB.blJoined[guild] = { [name] = time joined (0 = before we started watching) }
 local function Joined()
     local g = Guild()
     if not g then return nil end
@@ -427,7 +427,7 @@ function BL.ShowAdd(name)
     if not name and ns.Try(UnitIsPlayer, "target") then name = ns.Try(ns.UnitNameFull, "target") end
     if not dialog then
         local UI = ns.UI
-        dialog = UI.Window("PBGuildToolsBlacklistAdd", 330, 170, "Add to the blacklist")
+        dialog = UI.Window("PDGuildToolsBlacklistAdd", 330, 170, "Add to the blacklist")
         dialog:SetFrameStrata("DIALOG")
         dialog.name = UI.EditBox(dialog, 280, false, 40)
         dialog.name:SetPoint("TOPLEFT", 24, -52)
@@ -560,14 +560,14 @@ end, function(p)
 end, nil, "Interface\\Icons\\Spell_Shadow_Charm")
 
 ---------------------------------------------------------------------------
--- /pbgt blacklist
+-- /pdgt blacklist
 ---------------------------------------------------------------------------
 local function Command(arg)
     local sub, rest = (arg or ""):match("^(%S*)%s*(.-)%s*$")
     sub = (sub or ""):lower()
     if sub == "add" then
         if rest == "" then BL.ShowAdd() return end
-        -- "/pbgt blacklist add Kali Hirashi - ninja looted": name, then " - " and the reason
+        -- "/pdgt blacklist add Kali Hirashi - ninja looted": name, then " - " and the reason
         local name, reason = rest:match("^(.-)%s+%-%s+(.+)$")
         if not name then name, reason = rest, nil end
         if reason then

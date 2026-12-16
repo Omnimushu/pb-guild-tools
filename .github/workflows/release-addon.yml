@@ -1,5 +1,5 @@
 # Publishes the addon when a version tag is pushed (git tag v1.0.2 && git push origin v1.0.2):
-# builds PBGuildTools-<version>.zip, uploads it to CurseForge, and makes a GitHub release.
+# builds PDGuildTools-<version>.zip, uploads it to CurseForge, and makes a GitHub release.
 #
 # Needs:
 #   - repository secret CF_API_TOKEN (CurseForge author console -> API tokens)
@@ -14,7 +14,7 @@ permissions:
   contents: write          # create the GitHub release
 
 env:
-  ADDON: addon/PBGuildTools
+  ADDON: addon/PDGuildTools
   GAME_VERSION: "1.60.1"   # WoW Forever on CurseForge
 
 jobs:
@@ -26,7 +26,7 @@ jobs:
       - name: Read the version
         id: meta
         run: |
-          toc="$ADDON/PBGuildTools.toc"
+          toc="$ADDON/PDGuildTools.toc"
           version=$(grep -m1 '^## Version:' "$toc" | sed 's/^## Version:[[:space:]]*//' | tr -d '\r')
           project=$(grep -m1 '^## X-Curse-Project-ID:' "$toc" | sed 's/^## X-Curse-Project-ID:[[:space:]]*//' | tr -d '\r')
           lua=$(grep -m1 'ns.VERSION = ' "$ADDON/Core.lua" | sed 's/.*"\(.*\)".*/\1/')
@@ -43,10 +43,10 @@ jobs:
           while IFS= read -r line; do
             f=$(echo "$line" | tr -d '\r' | tr '\\' '/' | xargs)
             [ -z "$f" ] || [ "${f#\#}" != "$f" ] || [ -f "$ADDON/$f" ] || { echo "::error::The TOC lists $f but it doesn't exist"; exit 1; }
-          done < "$ADDON/PBGuildTools.toc"
+          done < "$ADDON/PDGuildTools.toc"
           mkdir -p dist
-          (cd addon && zip -qr "../dist/PBGuildTools-${{ steps.meta.outputs.version }}.zip" PBGuildTools)
-          unzip -l "dist/PBGuildTools-${{ steps.meta.outputs.version }}.zip"
+          (cd addon && zip -qr "../dist/PDGuildTools-${{ steps.meta.outputs.version }}.zip" PDGuildTools)
+          unzip -l "dist/PDGuildTools-${{ steps.meta.outputs.version }}.zip"
 
       - name: Changelog for this version
         run: |
@@ -70,11 +70,11 @@ jobs:
             echo "$versions" | jq -r '.[] | select(.name | startswith("1.")) | "\(.id) \(.name)"' | tail -20
             exit 1
           fi
-          meta=$(jq -n --rawfile notes notes.md --argjson gv "$gv" --arg name "PB Guild Tools ${{ steps.meta.outputs.version }}" \
+          meta=$(jq -n --rawfile notes notes.md --argjson gv "$gv" --arg name "PD Guild Tools ${{ steps.meta.outputs.version }}" \
             '{changelog: $notes, changelogType: "markdown", displayName: $name, gameVersions: [$gv], releaseType: "release"}')
           curl -sSf -H "X-Api-Token: $CF_API_TOKEN" \
             --form-string "metadata=$meta" \
-            -F "file=@dist/PBGuildTools-${{ steps.meta.outputs.version }}.zip" \
+            -F "file=@dist/PDGuildTools-${{ steps.meta.outputs.version }}.zip" \
             "$api/projects/${{ steps.meta.outputs.project }}/upload-file"
           echo
 
@@ -82,5 +82,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" "dist/PBGuildTools-${{ steps.meta.outputs.version }}.zip" \
-            --title "PB Guild Tools ${{ steps.meta.outputs.version }}" --notes-file notes.md
+          gh release create "$GITHUB_REF_NAME" "dist/PDGuildTools-${{ steps.meta.outputs.version }}.zip" \
+            --title "PD Guild Tools ${{ steps.meta.outputs.version }}" --notes-file notes.md

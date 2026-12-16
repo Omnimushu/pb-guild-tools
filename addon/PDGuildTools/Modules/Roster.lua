@@ -4,7 +4,7 @@
 -- multiply traffic). Changes go out as RM (new/changed members) and RX
 -- (members who left); once a day a full list (RF) lets the bot drop anything
 -- it missed. Entries: "Name^Rank^RankIndex^Level^CLASS^DaysSinceOnline".
--- Saved under PBGuildToolsDB.roster[guildName][name] = entry.
+-- Saved under PDGuildToolsDB.roster[guildName][name] = entry.
 local _, ns = ...
 
 local MIN_INTERVAL = 60            -- seconds between roster scans

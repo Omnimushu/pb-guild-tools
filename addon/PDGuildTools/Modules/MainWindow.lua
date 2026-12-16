@@ -72,7 +72,7 @@ function UI.ClassColor(class)
     return 1, 1, 1
 end
 
--- Dark background with a thin accent border (every PB Guild Tools window).
+-- Dark background with a thin accent border (every PD Guild Tools window).
 function UI.Skin(f, alpha)
     if not f.SetBackdrop then return end
     f:SetBackdrop({ bgFile = WHITE, edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
@@ -461,10 +461,10 @@ end
 local OwnChrome                                         -- below
 
 local function Create()
-    frame = GameWindow("PBGuildToolsMainFrame")
+    frame = GameWindow("PDGuildToolsMainFrame")
     local game = frame ~= nil
     if not game then
-        frame = UI.Window("PBGuildToolsMainFrame", FW, FH, "")
+        frame = UI.Window("PDGuildToolsMainFrame", FW, FH, "")
         frame.title:Hide()                              -- the header shows the guild name instead
     end
     frame.game = game
@@ -768,7 +768,7 @@ UI.AddTab("settings", "Settings", 90, function(p)
     UI.Label(p, "Display", "GameFontNormal"):SetPoint("TOPLEFT", 18, y)
     y = y - 22
     p.minimap = UI.Check(p, "Show the minimap button", function(v)
-        SlashCmdList.PBGUILDTOOLS("minimap " .. (v and "on" or "off"))
+        SlashCmdList.PDGUILDTOOLS("minimap " .. (v and "on" or "off"))
     end)
     p.minimap:SetPoint("TOPLEFT", 14, y)
     p.minimap.label:SetWidth(200)

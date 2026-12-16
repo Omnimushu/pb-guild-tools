@@ -1,9 +1,9 @@
-# PB Guild Tools
+# PD Guild Tools
 
 A guild addon for **World of Warcraft Forever** with a Discord bot that keeps your
 guild's Discord and the game in step, with no extra programs to install.
 
-- **In game:** one window (minimap button or `/pbgt`) with sections for Events, Raids,
+- **In game:** one window (minimap button or `/pdgt`) with sections for Events, Raids,
   Members, LFG, DKP, Guild Loot, Achievements, Professions, Characters, PvP and
   Kill on Sight.
 - **In Discord:** events with sign-up buttons, DKP and loot, `/lfg` from the quests
@@ -33,10 +33,10 @@ Also: [Privacy policy](docs/privacy.md) · [Terms of use](docs/terms.md) · [Cha
 ## Repository layout
 
 ```
-addon/PBGuildTools/   the WoW addon (Interface 16001)
+addon/PDGuildTools/   the WoW addon (Interface 16001)
 bot/                  the Discord bot (Python, discord.py, SQLite)
 docs/                 guides and policies
-tools/                packaging (tools/package-addon.ps1 builds dist/PBGuildTools-<version>.zip)
+tools/                packaging (tools/package-addon.ps1 builds dist/PDGuildTools-<version>.zip)
 ```
 
 ## Developing

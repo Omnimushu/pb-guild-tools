@@ -1,4 +1,6 @@
-# PB Guild Tools
+# PD Guild Tools
+
+*Purple Dawn Guild Tools*
 
 **Guild tools for WoW Forever that connect your guild to its Discord server.**
 Events and raids, DKP and loot, member professions and specs, Kill on Sight, guild
@@ -6,21 +8,21 @@ LFG and more: shared live between guildmates in game and shown in your Discord.
 
 ## For Guild Masters: add the bot to your Discord
 
-**[Add PB Guild Tools to your Discord server](INVITE_LINK)**
+**[Add PD Guild Tools to your Discord server](INVITE_LINK)**
 
 Then:
 
 1. In game: **Guild & Communities → Guild Settings → Discord**. Link your guild to your
    server, pick a channel, and tick **Separate Discord chat from Guild chat**.
 2. In Discord: run `/setup` to choose your announcement channel and roles.
-3. In game: `/pbgt officerrank 1` sets which guild ranks count as officers
+3. In game: `/pdgt officerrank 1` sets which guild ranks count as officers
    (0 = Guild Master, 1 = the rank below, and so on).
 
 Members just install the addon. Full guide: [Officer setup](https://github.com/Omnimushu/pb-guild-tools/blob/main/docs/officer-setup.md)
 
 ## What it does
 
-**In game** (type `/pbgt` or click the minimap button):
+**In game** (type `/pdgt` or click the minimap button):
 
 - **Events and raids:** officers create them; members sign up with their role;
   officers accept or bench. Can be added to the in-game calendar.

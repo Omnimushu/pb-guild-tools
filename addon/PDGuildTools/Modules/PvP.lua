@@ -1,11 +1,11 @@
 -- PvP: honor rank, honorable kills, deaths to enemy players and each
 -- member's nemesis (the enemy who killed them most), shared with the guild.
 --
--- My own numbers are in PBGuildToolsCharDB.pvp = { deaths, killers = {[name] = n}, kills, victims = {[name] = n} }.
+-- My own numbers are in PDGuildToolsCharDB.pvp = { deaths, killers = {[name] = n}, kills, victims = {[name] = n} }.
 -- Guild addon channel, prefix GLPvP:
 --   ST  <character> <rank name> <rank #> <lifetime HKs> <week HKs> <week honor> <deaths> <nemesis> <nemesis kills> <kills>
 --   REQ                    just logged in: send yours
--- Saved in PBGuildToolsDB.pvp[guild][character] = { rank, rankNum, hk, weekHk, weekHonor, deaths, nemesis, nemesisN, kills, at }.
+-- Saved in PDGuildToolsDB.pvp[guild][character] = { rank, rankNum, hk, weekHk, weekHonor, deaths, nemesis, nemesisN, kills, at }.
 local _, ns = ...
 
 local PREFIX = "GLPvP"

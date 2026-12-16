@@ -1,4 +1,4 @@
-# Setting up PB Guild Tools for your guild (officers)
+# Setting up PD Guild Tools for your guild (officers)
 
 You need: the Guild Master (or an officer who can edit the guild's Discord settings)
 in game, and someone with **Manage Server** in your Discord.
@@ -26,7 +26,7 @@ officer roles, or Discord won't let it hand them out.
    **Guild Discord** channel the addon uses to send its updates to the bot.
 
 Members with the addon need nothing else. To check: in game type
-`/pbgt guildsync test`. A line appears in Discord and vanishes a few seconds later.
+`/pdgt guildsync test`. A line appears in Discord and vanishes a few seconds later.
 In Discord, `/status` should then say it's linked.
 
 ## 3. Choose channels and roles (in Discord)
@@ -54,18 +54,18 @@ away when they leave.
 Everything guild-wide happens **in game**: Discord can't send anything into the game,
 so it only shows what the addons tell it.
 
-- **The Guild Master** picks which ranks are officers: `/pbgt officerrank 2` makes
+- **The Guild Master** picks which ranks are officers: `/pdgt officerrank 2` makes
   ranks 0 to 2 officers (0 = Guild Master). Default: ranks 0 and 1.
-- **Officers** create events and raids (`/pbgt` → Events or Raids), accept or bench
-  raid signups, give DKP (`/pbgt dkp`), award loot (`/pbgt award`) and set the
-  message of the day (`/pbgt motd set <text>`).
+- **Officers** create events and raids (`/pdgt` → Events or Raids), accept or bench
+  raid signups, give DKP (`/pdgt dkp`), award loot (`/pdgt award`) and set the
+  message of the day (`/pdgt motd set <text>`).
 - **Everyone** signs up for events in game, and uses LFG and the look-up commands in Discord.
 - **In Discord**, anyone with **Manage Server** runs `/setup`, `/brand` and the other
   server settings.
 
 Addons share all of this with each other over the guild's hidden addon channel, so
-members who log in later catch up from whoever is online. Type `/pbgt sync` to see
-what your addon has, or `/pbgt sync now` to ask again.
+members who log in later catch up from whoever is online. Type `/pdgt sync` to see
+what your addon has, or `/pdgt sync now` to ask again.
 
 ## 5. Make it yours
 

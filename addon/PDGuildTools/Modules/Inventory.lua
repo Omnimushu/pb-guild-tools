@@ -6,7 +6,7 @@
 -- The item's name rides along the first time this account sends that item id,
 -- so later messages stay short.
 -- The bank can only be read while it's open, so it's sent from the bank window.
--- Saved under PBGuildToolsDB.chars[charKey].inventory[place] = { [itemID] = count }.
+-- Saved under PDGuildToolsDB.chars[charKey].inventory[place] = { [itemID] = count }.
 local _, ns = ...
 
 local SEND_DELAY = 20              -- bag changes come in bursts; wait for them to settle

@@ -1,9 +1,9 @@
-# Builds dist\PBGuildTools-<version>.zip for CurseForge / Wago / GitHub releases.
+# Builds dist\PDGuildTools-<version>.zip for CurseForge / Wago / GitHub releases.
 # Run from anywhere:  powershell -ExecutionPolicy Bypass -File tools\package-addon.ps1
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
-$addon = Join-Path $root "addon\PBGuildTools"
-$toc = Get-Content (Join-Path $addon "PBGuildTools.toc")
+$addon = Join-Path $root "addon\PDGuildTools"
+$toc = Get-Content (Join-Path $addon "PDGuildTools.toc")
 $version = ($toc | Where-Object { $_ -match "^## Version:" }) -replace "^## Version:\s*", ""
 if (-not $version) { throw "No '## Version:' line in the TOC." }
 
@@ -17,10 +17,10 @@ foreach ($line in $toc) {
 
 $dist = Join-Path $root "dist"
 New-Item -ItemType Directory -Force $dist | Out-Null
-$zip = Join-Path $dist "PBGuildTools-$version.zip"
+$zip = Join-Path $dist "PDGuildTools-$version.zip"
 if (Test-Path $zip) { Remove-Item -Force $zip }
 
-# Entries as "PBGuildTools/Modules/Core.lua" (forward slashes: Compress-Archive in
+# Entries as "PDGuildTools/Modules/Core.lua" (forward slashes: Compress-Archive in
 # Windows PowerShell writes backslashes, which some unzip tools mishandle).
 Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
 $archive = [IO.Compression.ZipFile]::Open($zip, "Create")
@@ -28,7 +28,7 @@ try {
     $base = (Resolve-Path $addon).Path
     Get-ChildItem -Recurse -File $base | ForEach-Object {
         $rel = $_.FullName.Substring($base.Length + 1) -replace "\\", "/"
-        [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive, $_.FullName, "PBGuildTools/$rel") | Out-Null
+        [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive, $_.FullName, "PDGuildTools/$rel") | Out-Null
     }
 } finally {
     $archive.Dispose()

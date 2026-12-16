@@ -6,7 +6,7 @@
 --   K    <encounter> <at> <guildmates> <group size> <zone> <boss> <names ~-joined>   a kill
 --   REQ  <id> <since>      catch-up request (since = 0: also send every first kill)
 --   ANS  <id>              I'm answering <id>
--- Saved in PBGuildToolsDB.kills[guild] = { {e, at, g, n, z, b, names}, ... } (oldest first).
+-- Saved in PDGuildToolsDB.kills[guild] = { {e, at, g, n, z, b, names}, ... } (oldest first).
 local _, ns = ...
 
 local PREFIX = "GLAch"

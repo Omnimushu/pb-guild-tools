@@ -6,7 +6,7 @@
 --     (the first time a window opens, that's all of them)
 -- Recipe ids are spell ids where the game gives one; otherwise the product's
 -- item id + 10,000,000 so the two never clash.
--- Saved under PBGuildToolsDB.chars[charKey].professions / .recipes[profession][id].
+-- Saved under PDGuildToolsDB.chars[charKey].professions / .recipes[profession][id].
 local _, ns = ...
 
 local ITEM_OFFSET = 10000000
@@ -100,7 +100,7 @@ local function ReadTradeSkill()
         -- Read only. Changing the window from addon code (the "Have
         -- Materials" filter, expanding headers) makes the game redraw its
         -- own frames inside our code, which taints them; the Professions
-        -- book then errors ("secret number value ... tainted by PB Guild Tools").
+        -- book then errors ("secret number value ... tainted by PD Guild Tools").
         -- Hidden recipes are picked up the next time they're shown.
         local hidden = false
         local makeableBox = _G.TradeSkillFrameAvailableFilterCheckButton
@@ -118,7 +118,7 @@ local function ReadTradeSkill()
     end
 end
 
--- "/pbgt professions scan" with a profession window open: what the game reports.
+-- "/pdgt professions scan" with a profession window open: what the game reports.
 local function Diagnose()
     local function has(f) return f and "yes" or "no" end
     ns.Print("profession window diagnostics:")
@@ -149,7 +149,7 @@ local function Diagnose()
     local prof, recipes = ReadTradeSkill()
     local n = 0
     for _ in pairs(recipes or {}) do n = n + 1 end
-    print("  PB Guild Tools reads:", tostring(prof), "with", n, "recipes")
+    print("  PD Guild Tools reads:", tostring(prof), "with", n, "recipes")
 end
 
 -- Vanilla's separate "craft" window (Enchanting, Beast Training).
@@ -235,7 +235,7 @@ ns.OnResendAll(function()
     end
 end)
 
-ns.Command("professions", "show what PB Guild Tools shares about your professions (scan: diagnostics)", function(arg)
+ns.Command("professions", "show what PD Guild Tools shares about your professions (scan: diagnostics)", function(arg)
     if (arg or ""):lower() == "scan" then
         Diagnose()
         scanTrade()

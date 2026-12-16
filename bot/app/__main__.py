@@ -5,7 +5,7 @@ import asyncio
 import logging
 import os
 
-from .bot import PBGuildToolsBot
+from .bot import PDGuildToolsBot
 from .config import get_settings
 from .db import Database
 
@@ -18,7 +18,7 @@ async def main() -> None:
         os.makedirs(folder, exist_ok=True)
     logging.info("Database: %s", settings.database)
     db = Database(settings.database)
-    bot = PBGuildToolsBot(db)
+    bot = PDGuildToolsBot(db)
     try:
         await bot.start(settings.discord_token)
     finally:

@@ -4,13 +4,13 @@
 -- (gold can't be moved by an addon).
 --
 -- Adding: right-click an enemy player (portrait, target, nameplate menu) ->
--- "Add to KoS", the KoS tab's "Add my target", or /pbgt kos add [name].
+-- "Add to KoS", the KoS tab's "Add my target", or /pdgt kos add [name].
 --
 -- Sharing:
 --   * guild addon channel (prefix GLKoS) so online members see changes at once
 --   * ns.Emit to the bot (KOS, KOSDEL, KOSKILL), which keeps the master list,
 --     decides who killed first, DMs bounty posters and announces in Discord
--- Saved in PBGuildToolsDB.kos[guild][key] = entry (key = name without spaces/hyphens, lowercase).
+-- Saved in PDGuildToolsDB.kos[guild][key] = entry (key = name without spaces/hyphens, lowercase).
 local _, ns = ...
 
 local PREFIX = "GLKoS"
@@ -545,7 +545,7 @@ function Kos.ShowAdd(name, unit)
     end
     if not dialog then
         local UI = ns.UI
-        dialog = UI.Window("PBGuildToolsKosAdd", 330, 190, "Add to Kill on Sight")
+        dialog = UI.Window("PDGuildToolsKosAdd", 330, 190, "Add to Kill on Sight")
         dialog:SetFrameStrata("DIALOG")
         dialog.who = UI.Label(dialog, "", "GameFontHighlightLarge")
         dialog.who:SetPoint("TOP", 0, -32)
@@ -692,7 +692,7 @@ ns.UI.SetBadge("kos", function()
 end)
 
 ---------------------------------------------------------------------------
--- /pbgt kos
+-- /pdgt kos
 ---------------------------------------------------------------------------
 ns.Command("kos", "[add [name] | remove <name> | plates | debug] - Kill on Sight list and bounties", function(arg)
     local sub, rest = (arg or ""):match("^(%S*)%s*(.-)$")

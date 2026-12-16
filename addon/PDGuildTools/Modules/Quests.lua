@@ -2,7 +2,7 @@
 -- Changes go to Discord live (QA/QP/QD/QX/QL), and the Discord bot uses them for:
 --   * LFG posts in Discord: "/lfg" autocompletes from the player's own quests
 --   * "Who else is on this quest?" matches across the guild
--- Saved under PBGuildToolsDB.chars[charKey].quests[questID].
+-- Saved under PDGuildToolsDB.chars[charKey].quests[questID].
 local _, ns = ...
 
 -- Objectives as compact rows: { text, have, need, done }.

@@ -1,11 +1,11 @@
-# PB Guild Tools: Terms of Use
+# PD Guild Tools: Terms of Use
 
 _Last updated: 9 December 2026_
 
-By adding the PB Guild Tools bot to a Discord server, or using the addon with it, you
+By adding the PD Guild Tools bot to a Discord server, or using the addon with it, you
 agree to these terms.
 
-1. **The service.** PB Guild Tools is provided free, as is, without guarantees. It may
+1. **The service.** PD Guild Tools is provided free, as is, without guarantees. It may
    change, have outages, or stop. We are not responsible for lost data, DKP, or
    anything decided using it. Keep your own records of anything important.
 2. **Fair use.** Don't use it to harass people, to break Discord's Terms of Service or
@@ -16,7 +16,7 @@ agree to these terms.
    they're used in their server.
 4. **Kill on Sight and bounties.** The KoS list is for in-game play. Bounties are
    promises between players; we don't hold or move gold and aren't involved in paying them.
-5. **Not affiliated.** PB Guild Tools is a fan project, not made or endorsed by
+5. **Not affiliated.** PD Guild Tools is a fan project, not made or endorsed by
    Blizzard Entertainment or Discord. World of Warcraft is a trademark of Blizzard
    Entertainment, Inc.
 6. **Ending.** You can remove the bot at any time. We may block servers or users who

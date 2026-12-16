@@ -3,7 +3,7 @@
 -- Every money change is booked as income or expense under the source we can
 -- tell from what the player was doing at the time (vendor open, repairing,
 -- looting, quest reward, mail, auction house, trainer, flight, trade).
--- Daily totals live in PBGuildToolsDB.gold[charKey].days["YYYYMMDD"] and go to
+-- Daily totals live in PDGuildToolsDB.gold[charKey].days["YYYYMMDD"] and go to
 -- Discord as one GD message per day (later updates replace queued ones).
 local _, ns = ...
 
@@ -140,7 +140,7 @@ ns.On("PLAYER_MONEY", OnMoney)
 ns.OnResendAll(SendToday)
 
 ---------------------------------------------------------------------------
--- /pbgt gold
+-- /pdgt gold
 ---------------------------------------------------------------------------
 function ns.FormatMoney(copper)
     copper = math.floor(copper or 0)

@@ -1,8 +1,8 @@
 -- Minimap button and the commands window.
 -- Button (guild logo): left-click opens the main window, right-click the commands window,
--- drag it around the minimap edge. /pbgt minimap on|off hides it.
--- Commands window: every /pbgt command; click one to type it in chat.
--- Position saved in PBGuildToolsDB.minimap = { angle = degrees, hide = bool }.
+-- drag it around the minimap edge. /pdgt minimap on|off hides it.
+-- Commands window: every /pdgt command; click one to type it in chat.
+-- Position saved in PDGuildToolsDB.minimap = { angle = degrees, hide = bool }.
 local _, ns = ...
 
 local RADIUS_PAD = 10            -- how far outside the minimap's edge
@@ -47,7 +47,7 @@ local function ShowTooltip(self)
 end
 
 local function Create()
-    local b = CreateFrame("Button", "PBGuildToolsMinimapButton", Minimap)
+    local b = CreateFrame("Button", "PDGuildToolsMinimapButton", Minimap)
     button = b
     b:SetSize(31, 31)
     b:SetFrameStrata("MEDIUM")
@@ -113,7 +113,7 @@ local function TypeCommand(text)
 end
 
 local function CreateCommandsWindow()
-    local f = ns.UI.Window("PBGuildToolsCommandsFrame", CMD_W, CMD_H, ns.NAME .. " v" .. ns.VERSION .. " - Commands")
+    local f = ns.UI.Window("PDGuildToolsCommandsFrame", CMD_W, CMD_H, ns.NAME .. " v" .. ns.VERSION .. " - Commands")
     commandsFrame = f
     f:ClearAllPoints()
     f:SetPoint("CENTER", 30, -20)
@@ -128,7 +128,7 @@ local function CreateCommandsWindow()
     hint:SetText("Click a command to type it in chat.   <fill this in>   [optional]   on | off = pick one")
 
     local scroll
-    ok, scroll = pcall(CreateFrame, "ScrollFrame", "PBGuildToolsCommandsScroll", f, "UIPanelScrollFrameTemplate")
+    ok, scroll = pcall(CreateFrame, "ScrollFrame", "PDGuildToolsCommandsScroll", f, "UIPanelScrollFrameTemplate")
     if not ok or not scroll then scroll = CreateFrame("ScrollFrame", nil, f) end
     scroll:SetPoint("TOPLEFT", hint, "BOTTOMLEFT", -6, -6)
     scroll:SetPoint("BOTTOMRIGHT", -32, 12)
@@ -199,7 +199,7 @@ function ns.ToggleCommandsWindow()
     if commandsFrame and commandsFrame:IsShown() then
         commandsFrame:Hide()
     elseif not ns.ShowCommandsWindow() then
-        SlashCmdList.PBGUILDTOOLS("help chat")
+        SlashCmdList.PDGUILDTOOLS("help chat")
     end
 end
 

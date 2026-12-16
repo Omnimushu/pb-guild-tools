@@ -1,11 +1,12 @@
 ## Interface: 16001
-## Title: PB Guild Tools
-## Notes: Guild tools that sync with your Discord server. /pbgt for commands.
-## Author: PB Guild Tools Team
-## Version: 1.0.1
-## SavedVariables: PBGuildToolsDB
-## SavedVariablesPerCharacter: PBGuildToolsCharDB
-## IconTexture: Interface\AddOns\PBGuildTools\Media\logo64
+## Title: PD Guild Tools
+## Notes: Guild tools that sync with your Discord server. /pdgt for commands.
+## Author: Purple Dawn
+## Version: 1.0.2
+## OptionalDeps: PBGuildTools
+## SavedVariables: PDGuildToolsDB
+## SavedVariablesPerCharacter: PDGuildToolsCharDB
+## IconTexture: Interface\AddOns\PDGuildTools\Media\logo64
 ## X-Curse-Project-ID: 1864385
 
 Core.lua

@@ -6,7 +6,7 @@
 --     [GL1]QA;f=Drakeo Hirashi-PvE;q=1234;s=17;t=The Defias Brotherhood
 -- The bot reads them in Discord, then deletes them; here they're hidden from
 -- the chat window. (Guild chat itself can be used instead with
--- /pbgt guildsync guildchat on, for guilds without the separate channel.)
+-- /pdgt guildsync guildchat on, for guilds without the separate channel.)
 --
 -- Every message carries f=<character key> and s=<unique id> so the bot can
 -- drop duplicates.
@@ -189,7 +189,7 @@ end
 
 -- Hide our lines in chat (everyone with the addon), including the ones other
 -- members send.
--- /pbgt chatdebug: what the filter and the chat events actually see.
+-- /pdgt chatdebug: what the filter and the chat events actually see.
 local chatSeen = {}
 local function Describe(v)
     if issecretvalue and issecretvalue(v) then return "secret" end
@@ -317,8 +317,8 @@ local function PopupEditBox(popup)
     return popup.editBox or popup.EditBox or (popup.GetEditBox and popup:GetEditBox())
 end
 
-StaticPopupDialogs["PBGUILDTOOLS_LINK"] = {
-    text = "|cff33ccffPB Guild Tools|r\n\nIn your guild's Discord, type |cffffd100/link|r\nand paste the code here:",
+StaticPopupDialogs["PDGUILDTOOLS_LINK"] = {
+    text = "|cff33ccffPD Guild Tools|r\n\nIn your guild's Discord, type |cffffd100/link|r\nand paste the code here:",
     button1 = "Link",
     button2 = "Later",
     hasEditBox = true,
@@ -347,11 +347,11 @@ ns.Command("link", "[code] - link to your Discord account (once per WoW account;
     if code and code ~= "" then
         SendLink(code)
     else
-        StaticPopup_Show("PBGUILDTOOLS_LINK")
+        StaticPopup_Show("PDGUILDTOOLS_LINK")
     end
 end)
 
--- First login with PB Guild Tools: explain how to link (once per WoW account).
+-- First login with PD Guild Tools: explain how to link (once per WoW account).
 ns.On("PLAYER_ENTERING_WORLD", function()
     if ns.db.linkSent or ns.db.linkHintShown or not IsInGuild() then return end
     C_Timer.After(12, function()
@@ -408,7 +408,7 @@ ns.Command("guildsync", "on | off | test | resend - live updates to Discord thro
     if ns.lastDiscordError then print("   last error: " .. ns.lastDiscordError) end
 end)
 
--- "/pbgt chatinfo": every chat channel and guild/community stream this client
+-- "/pdgt chatinfo": every chat channel and guild/community stream this client
 -- knows, for when the Guild Discord channel isn't found.
 ns.Command("chatinfo", "- list chat channels and guild/community streams (Discord link troubleshooting)", function()
     ns.Print("chat channels:")
