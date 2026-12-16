@@ -172,6 +172,12 @@ local function IsOfficer(s, name)
     return r ~= false and r <= (s.lootRank or 1)
 end
 
+-- For other modules: is this guild member an officer (rank 0 up to the officer rank)?
+function Feed.IsOfficer(name)
+    local s = Store()
+    return s ~= nil and IsOfficer(s, name)
+end
+
 local function IsGuildMaster(name)
     local r = RankOf(name)
     if r == nil then return true end

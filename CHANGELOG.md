@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.2 (not released yet)
+
+- **Blacklist:** a guild-wide list of players you don't want to group with or invite
+  again. Right-click a player (or `/pbgt blacklist add <name> - <reason>`) to add them.
+  You're warned when a blacklisted player joins your group, invites you to one, or is
+  invited to or joins the guild, and their tooltip shows the reason. Whoever added
+  someone, or an officer, can remove them.
+- Officers' addons blacklist guild hoppers by themselves: anyone who leaves within
+  7 days of joining (not players who were kicked). Can be turned off in the Blacklist section.
+
 ## 1.0.1
 
 - **Fix: updates now reach Discord.** The game only lets addons post to the Guild

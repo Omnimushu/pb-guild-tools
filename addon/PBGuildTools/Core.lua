@@ -155,6 +155,8 @@ local ACCOUNT_DEFAULTS = {
         shareLoot = true,      -- my rare+ items in the Guild Loot log
         lootAlerts = true,     -- chat line when a guildmate gets an epic
         sharePvp = true,       -- PvP rank, kills, deaths and nemesis in the PvP section
+        blacklistAlerts = true,  -- warn when a blacklisted player joins my group or the guild
+        blacklistHoppers = true, -- officers: blacklist players who leave soon after joining
     },
 }
 

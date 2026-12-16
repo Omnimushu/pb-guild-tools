@@ -49,6 +49,7 @@ To delete everything the bot has stored about you, type `/forgetme` in Discord
 | `/pbgt whocan Runecloth Bag` | Ask who can make something |
 | `/pbgt spec Holy` | Set your spec by hand (`/pbgt spec auto` to read it from talents) |
 | `/pbgt kos` | The Kill on Sight list |
+| `/pbgt blacklist` | Players the guild doesn't want to group with (right-click a player to add them) |
 | `/pbgt pvp` | Your PvP rank, kills and nemesis |
 | `/pbgt minimap off` | Hide the minimap button |
 
